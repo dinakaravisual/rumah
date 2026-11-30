@@ -420,7 +420,7 @@
             <button type="button" class="tab-btn active" data-tab="tab-1" onclick="switchTab('tab-1')">1. Teks & Logo</button>
             <button type="button" class="tab-btn" data-tab="tab-2" onclick="switchTab('tab-2')">2. Highlight & Ikon</button>
             <button type="button" class="tab-btn" data-tab="tab-3" onclick="switchTab('tab-3')">3. Link & Share WA</button>
-            <button type="button" class="tab-btn" data-tab="tab-4" onclick="switchTab('tab-4')">4. Slideshow Drive</button>
+            <button type="button" class="tab-btn" data-tab="tab-4" onclick="switchTab('tab-4')">4. Slideshow Foto</button>
             <button type="button" class="tab-btn" data-tab="tab-5" onclick="switchTab('tab-5')">5. Testimoni</button>
           </div>
 
@@ -473,8 +473,12 @@
               <label class="form-label">Teks Tombol Kedua (Kontak)</label>
               <input type="text" id="input-contact-label" class="form-input" />
 
-              <label class="form-label">URL WhatsApp / Kontak Kami</label>
-              <input type="text" id="input-contact-url" class="form-input" />
+              <label class="form-label">Nomor WhatsApp Admin (Format 628...)</label>
+              <input type="text" id="input-wa-number" class="form-input" placeholder="6289673859670" />
+
+              <label class="form-label">Teks Pesan Otomatis WhatsApp (Tulis biasa tanpa %20)</label>
+              <textarea id="input-wa-message" class="form-textarea" placeholder="Halo Rumah by Dinakara, saya ingin tanya jadwal foto keluarga"></textarea>
+              <p class="form-hint">Otomatis diubah menjadi link <code>https://wa.me/...</code> tanpa perlu repot menulis kode <code>%20</code> atau <code>%2C</code>.</p>
             </div>
 
             <div class="form-card">
@@ -501,19 +505,20 @@
             <button type="button" class="btn-save-tab" onclick="saveSection('Link & Share WA')">Simpan Link & Share WA</button>
           </div>
 
-          <!-- TAB 4: SLIDESHOW GOOGLE DRIVE -->
+          <!-- TAB 4: SLIDESHOW FOTO HOSTING -->
           <div class="tab-panel is-hidden" id="tab-4">
             <div class="form-card">
-              <label class="form-label">URL Web App Google Apps Script (/exec)</label>
-              <input type="text" id="input-gas-url" class="form-input" placeholder="Diisi lewat DEFAULT_GAS_URL di index.html" readonly />
-              <p class="form-hint">Alamat backend dikunci di kode (DEFAULT_GAS_URL) demi keamanan; kolom ini hanya penunjuk status.</p>
-
-              <label class="form-label">ID Folder Google Drive (Foto Slideshow Kanan)</label>
-              <input type="text" id="input-drive-folder" class="form-input" placeholder="Contoh: 1A2B3C4D5E6F7G8H9I0J" />
-              <p class="form-hint">Panduan ukuran ringan: gunakan <strong>5–8 foto</strong> (maks. 12 foto), sisi panjang <strong>1600 px</strong>, berat <strong>180–350 KB/foto</strong> (WebP / JPEG Caesium).</p>
+              <label class="form-label">Daftar URL Foto Slideshow (Dari Hosting Anda)</label>
+              <div id="admin-slides-list"></div>
+              <button type="button" class="btn-full-secondary" style="margin-bottom:0.65rem;" onclick="addSlideUrlItem()">+ Tambah URL Foto Slideshow</button>
+              <p class="form-hint">Masukkan link langsung gambar (<code>https://...</code>) dari hostingan Anda. Foto langsung dimuat seketika tanpa jeda Google Drive maupun gambar Unsplash. Disarankan 5–8 foto (maks. 12), sisi panjang 1600 px, 180–350 KB.</p>
 
               <label class="form-label">Durasi Pergantian Slide (Detik)</label>
               <input type="number" id="input-slide-interval" class="form-input" min="2" max="15" />
+
+              <label class="form-label">URL Web App Google Apps Script (/exec)</label>
+              <input type="text" id="input-gas-url" class="form-input" placeholder="Diisi lewat DEFAULT_GAS_URL di index.html" readonly />
+              <p class="form-hint">Alamat backend dikunci di kode (DEFAULT_GAS_URL) demi keamanan.</p>
 
               <label class="form-label">Ubah PIN Admin (Opsional, min. 6 karakter)</label>
               <input type="password" id="input-new-pin" class="form-input" placeholder="Kosongkan jika tidak diubah (min. 6 karakter)" />
@@ -543,6 +548,24 @@
     const GAS_RE = /^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]{10,200}\/exec$/;
     const cleanGas = (u) => (typeof u === 'string' && GAS_RE.test(u.trim())) ? u.trim() : '';
     const clip = (v, n) => String(v == null ? '' : v).slice(0, n);
+    function parseWaUrl(url) {
+      try {
+        const u = new URL(String(url || '').trim());
+        if (u.hostname === 'wa.me') {
+          const num = u.pathname.replace(/[^0-9]/g, '');
+          const msg = u.searchParams.get('text') || '';
+          return { number: num, message: msg };
+        }
+      } catch (e) {}
+      return { number: '', message: '' };
+    }
+    function buildWaUrl(number, message, fallback) {
+      let num = String(number || '').replace(/[^0-9]/g, '');
+      if (num.startsWith('0')) num = '62' + num.slice(1);
+      if (!num) return fallback;
+      const msg = String(message || '').trim();
+      return 'https://wa.me/' + num + (msg ? '?text=' + encodeURIComponent(msg) : '');
+    }
     // Hanya path internal (/booking) atau https:// -> javascript:, data:, http: ditolak
     function safeHref(u, fallback) {
       const v = String(u || '').trim();
@@ -578,14 +601,21 @@
       ['heroSubtitle','ogDesc'].forEach(k => { if (typeof c[k] === 'string') out[k] = clip(c[k], 400); });
       if (typeof c.bookingUrl === 'string') out.bookingUrl = safeHref(c.bookingUrl, base.bookingUrl);
       if (typeof c.contactUrl === 'string') out.contactUrl = safeHref(c.contactUrl, base.contactUrl);
+      if (typeof c.waNumber === 'string') out.waNumber = clip(c.waNumber.replace(/[^0-9]/g, ''), 20);
+      if (typeof c.waMessage === 'string') out.waMessage = clip(c.waMessage, 500);
+      if (!c.waNumber && typeof c.contactUrl === 'string') {
+        const parsedWa = parseWaUrl(c.contactUrl);
+        if (parsedWa.number) out.waNumber = parsedWa.number;
+        if (parsedWa.message) out.waMessage = parsedWa.message;
+      }
       if (typeof c.ogImage === 'string') out.ogImage = safeImg(c.ogImage, base.ogImage);
       if (typeof c.logoDataUrl === 'string') out.logoDataUrl = /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(c.logoDataUrl) && c.logoDataUrl.length <= 150000 ? c.logoDataUrl : '';
-      if (typeof c.driveFolderId === 'string') out.driveFolderId = /^[A-Za-z0-9_-]{10,100}$/.test(c.driveFolderId.trim()) ? c.driveFolderId.trim() : '';
       if (c.slideInterval !== undefined) out.slideInterval = Math.min(15, Math.max(2, Number(c.slideInterval) || 5));
       if (Array.isArray(c.highlights)) out.highlights = c.highlights.slice(0, 8).filter(h => h && typeof h === 'object').map(h => ({ icon: ICON_LIBRARY[h.icon] ? h.icon : 'home', text: clip(h.text, 80) }));
       if (Array.isArray(c.testimonials)) out.testimonials = c.testimonials.slice(0, 12).filter(t => t && typeof t === 'object').map(t => ({
         family: clip(t.family, 80), session: clip(t.session, 100), quote: clip(t.quote, 500), photo: safeImg(t.photo, '')
       }));
+      if (Array.isArray(c.slideshowUrls)) out.slideshowUrls = c.slideshowUrls.slice(0, 12).map(u => safeImg(u, '')).filter(Boolean);
       if (Array.isArray(c.fallbackSlides)) out.fallbackSlides = c.fallbackSlides.slice(0, 12).map(u => safeImg(u, '')).filter(Boolean);
       out.gasUrl = cleanGas(base.gasUrl);   // alamat backend TIDAK PERNAH boleh datang dari data yang bisa diubah
       return out;
@@ -622,6 +652,8 @@
       bookingLabel: 'Booking Sesi',
       bookingUrl: '/booking',
       contactLabel: 'Kontak Kami',
+      waNumber: '6289673859670',
+      waMessage: 'Halo Rumah by Dinakara, saya ingin tanya jadwal foto keluarga',
       contactUrl: 'https://wa.me/6289673859670?text=Halo%20Rumah%20by%20Dinakara%2C%20saya%20ingin%20tanya%20jadwal%20foto%20keluarga',
       highlights: [
         { icon: 'no-flash', text: 'Tanpa Flash (Aman untuk Bayi)' },
@@ -635,12 +667,14 @@
       ogDesc: 'Abadikan momen jujur bersama si kecil tanpa flash & tanpa terburu-buru di rumah Anda. Area Yogyakarta & sekitarnya.',
       ogImage: 'https://images.unsplash.com/photo-1511895426328-dc8714191300?auto=format&fit=crop&w=1200&q=80',
       gasUrl: DEFAULT_GAS_URL,
-      driveFolderId: '',
       slideInterval: 5,
-      fallbackSlides: [
+      slideshowUrls: [
         'https://images.unsplash.com/photo-1511895426328-dc8714191300?auto=format&fit=crop&w=1400&q=82',
         'https://images.unsplash.com/photo-1542037104857-ffbb0b9155fb?auto=format&fit=crop&w=1400&q=82',
         'https://images.unsplash.com/photo-1519689680058-324335c77eba?auto=format&fit=crop&w=1400&q=82'
+      ],
+      fallbackSlides: [
+        'https://images.unsplash.com/photo-1511895426328-dc8714191300?auto=format&fit=crop&w=1400&q=82'
       ],
       testimonials: [
         {
@@ -691,30 +725,30 @@
       } catch (e) {}
     }
 
+    function getActiveSlideUrls() {
+      if (Array.isArray(state.slideshowUrls) && state.slideshowUrls.length > 0) {
+        return state.slideshowUrls;
+      }
+      return state.fallbackSlides;
+    }
+
     async function syncFromBackend() {
       const url = cleanGas(state.gasUrl);
-      if (!url) {
-        renderSlideshow(state.fallbackSlides);
-        return;
-      }
+      if (!url) return;
       try {
         const res = await fetch(url + '?action=getAll', { credentials: 'omit', referrerPolicy: 'no-referrer' });
         const data = await res.json();
-        if (data.status === 'ok') {
-          if (data.config) {
-            state = sanitizeConfig(data.config, { ...state, gasUrl: url });
-            persistLocalConfig();
-            renderAll();
-          }
-          if (data.photos && data.photos.length > 0) {
-            renderSlideshow(data.photos.map(p => safeImg(p && p.url, '')).filter(Boolean));
-          } else {
-            renderSlideshow(state.fallbackSlides);
+        if (data.status === 'ok' && data.config) {
+          const prevSlides = JSON.stringify(getActiveSlideUrls());
+          state = sanitizeConfig(data.config, { ...state, gasUrl: url });
+          persistLocalConfig();
+          renderAll();
+          const nextSlides = JSON.stringify(getActiveSlideUrls());
+          if (prevSlides !== nextSlides) {
+            renderSlideshow(getActiveSlideUrls());
           }
         }
-      } catch (err) {
-        renderSlideshow(state.fallbackSlides);
-      }
+      } catch (err) {}
     }
 
     function renderAll() {
@@ -743,7 +777,8 @@
       document.getElementById('render-booking-label').textContent = state.bookingLabel;
       document.getElementById('render-booking-btn').href = safeHref(state.bookingUrl, '/booking');
       document.getElementById('render-contact-label').textContent = state.contactLabel;
-      document.getElementById('render-contact-btn').href = safeHref(state.contactUrl, DEFAULT_CONFIG.contactUrl);
+      const computedWaUrl = buildWaUrl(state.waNumber, state.waMessage, state.contactUrl || DEFAULT_CONFIG.contactUrl);
+      document.getElementById('render-contact-btn').href = safeHref(computedWaUrl, DEFAULT_CONFIG.contactUrl);
 
       // Highlights
       const hlContainer = document.getElementById('render-highlights');
@@ -903,17 +938,18 @@
       document.getElementById('input-booking-label').value = state.bookingLabel;
       document.getElementById('input-booking-url').value = state.bookingUrl;
       document.getElementById('input-contact-label').value = state.contactLabel;
-      document.getElementById('input-contact-url').value = state.contactUrl;
+      document.getElementById('input-wa-number').value = state.waNumber || '';
+      document.getElementById('input-wa-message').value = state.waMessage || '';
       document.getElementById('input-og-title').value = state.ogTitle;
       document.getElementById('input-og-desc').value = state.ogDesc;
       document.getElementById('input-og-image').value = state.ogImage;
       updateWaPreview();
 
       document.getElementById('input-gas-url').value = state.gasUrl || '';
-      document.getElementById('input-drive-folder').value = state.driveFolderId || '';
       document.getElementById('input-slide-interval').value = state.slideInterval || 5;
 
       renderAdminHighlights();
+      renderAdminSlides();
       renderAdminTestimonials();
     }
 
@@ -937,6 +973,29 @@
       state.logoDataUrl = '';
       renderAll();
       showToast('Logo dikembalikan ke default');
+    }
+
+    function renderAdminSlides() {
+      const wrap = document.getElementById('admin-slides-list');
+      const list = Array.isArray(state.slideshowUrls) ? state.slideshowUrls : [];
+      wrap.innerHTML = list.map((url, i) => `
+        <div style="display:flex; gap:0.5rem; align-items:center; margin-bottom:0.65rem;">
+          <input type="text" class="form-input" style="margin-bottom:0;" id="slide-url-${i}" value="${escapeHtml(url)}" placeholder="https://domainanda.com/foto-${i + 1}.webp" />
+          <button type="button" class="btn-danger-sm" onclick="removeSlideUrlItem(${i})">Hapus</button>
+        </div>
+      `).join('');
+    }
+
+    function addSlideUrlItem() {
+      if (!Array.isArray(state.slideshowUrls)) state.slideshowUrls = [];
+      if (state.slideshowUrls.length >= 12) return showToast('Maksimal 12 foto slideshow agar tetap ringan.');
+      state.slideshowUrls.push('');
+      renderAdminSlides();
+    }
+
+    function removeSlideUrlItem(idx) {
+      state.slideshowUrls.splice(idx, 1);
+      renderAdminSlides();
     }
 
     function renderAdminHighlights() {
@@ -1025,14 +1084,17 @@
       state.bookingLabel = document.getElementById('input-booking-label').value;
       state.bookingUrl = document.getElementById('input-booking-url').value;
       state.contactLabel = document.getElementById('input-contact-label').value;
-      state.contactUrl = document.getElementById('input-contact-url').value;
+      state.waNumber = document.getElementById('input-wa-number').value.replace(/[^0-9]/g, '');
+      state.waMessage = document.getElementById('input-wa-message').value;
+      state.contactUrl = buildWaUrl(state.waNumber, state.waMessage, DEFAULT_CONFIG.contactUrl);
       state.ogTitle = document.getElementById('input-og-title').value;
       state.ogDesc = document.getElementById('input-og-desc').value;
       state.ogImage = document.getElementById('input-og-image').value;
 
       // Collect Tab 4
-      // alamat backend tidak diubah dari dashboard (hanya lewat DEFAULT_GAS_URL di kode)
-      state.driveFolderId = (document.getElementById('input-drive-folder').value.trim().match(/[A-Za-z0-9_-]{10,100}/) || [''])[0];
+      state.slideshowUrls = (state.slideshowUrls || []).map((_, i) =>
+        (document.getElementById(`slide-url-${i}`)?.value || '').trim()
+      ).filter(Boolean);
       state.slideInterval = Number(document.getElementById('input-slide-interval').value) || 5;
       const newPin = document.getElementById('input-new-pin').value.trim();
 
@@ -1047,6 +1109,7 @@
       state = sanitizeConfig(state, { ...DEFAULT_CONFIG, gasUrl: state.gasUrl });
       persistLocalConfig();
       renderAll();
+      renderSlideshow(getActiveSlideUrls());
 
       if (cleanGas(state.gasUrl)) {
         showToast('Menyimpan ' + labelName + ' ke Google Sheets...');
@@ -1105,7 +1168,7 @@
 
     // Initial Boot
     renderAll();
-    renderSlideshow(state.fallbackSlides);
+    renderSlideshow(getActiveSlideUrls());
     syncFromBackend();
   </script>
 </body>
