@@ -21,8 +21,8 @@ const CONFIG = {
       color: "#d9a441",   // warna penanda brand di dashboard (emas)
       wa: "6287787577211",
       api: "https://script.google.com/macros/s/AKfycbzVp4OTX6NxiAz-VZIbaLvcR0USEyJLuzUBskdyEPX3xd2Q5yS-96LfckkbLpcbDBk/exec",
-      hosts: ["dinakara-gallery.vercel.app"],   // domain yang otomatis dikenali sebagai brand ini
-      domain: "dinakara-gallery.vercel.app"                                // isi dengan domain utama brand agar link klien tetap pendek: "dinakara-gallery.vercel.app" atau domain sendiri
+      hosts: ["galeri.bydinakara.com", "dinakara-gallery.vercel.app"],   // domain yang otomatis dikenali sebagai brand ini
+      domain: "galeri.bydinakara.com"                                      // link BARU klien Dinakara: https://galeri.bydinakara.com/g/<id>. Link lama (vercel.app) tetap jalan selama project lama hidup
     },
     berkunjungkerumah: {
       name: "BERKUNJUNG KE RUMAH",
