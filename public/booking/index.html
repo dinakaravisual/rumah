@@ -91,9 +91,10 @@
 
   <!-- Centered Logo Only -->
   <header class="w-full pt-8 pb-4 px-4 flex flex-col items-center justify-center relative z-10">
-    <div id="brandLogoContainer" class="flex items-center justify-center transition-all duration-300">
+    <a id="brandHomeLink" href="/" title="Kembali ke beranda" aria-label="Kembali ke beranda" class="block rounded-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-white/70" style="text-decoration:none;">
+    <div id="brandLogoContainer" class="flex items-center justify-center transition-all duration-300" style="min-height: 84px;">
       <img id="brandLogoImg" src="" alt="Berkunjung ke RUMAH" class="hidden object-contain drop-shadow-md" style="height: 84px;" />
-      <div id="defaultBrandLogo" class="text-center select-none drop-shadow-[0_4px_20px_rgba(0,0,0,0.35)]" style="transform: scale(1);">
+      <div id="defaultBrandLogo" class="text-center select-none drop-shadow-[0_4px_20px_rgba(0,0,0,0.35)]" style="transform: scale(1); visibility: hidden;">
         <div class="text-white font-extrabold tracking-tight leading-none text-3xl sm:text-4xl">Berkunjung</div>
         <div class="text-white font-extrabold tracking-tight leading-none text-3xl sm:text-4xl mt-0.5 flex items-center justify-center gap-1.5">
           <span class="text-xl sm:text-2xl font-bold opacity-90">ke</span>
@@ -101,6 +102,7 @@
         </div>
       </div>
     </div>
+    </a>
     <p id="heroSubtitleDisplay" class="mt-3 text-xs sm:text-sm text-white/90 font-medium tracking-wide text-center max-w-md drop-shadow">
       Home &amp; Family Documentary Photography — Merekam hangatnya cerita keluarga di ruang paling nyaman.
     </p>
@@ -443,7 +445,7 @@
             </button>
           </div>
 
-          <button type="button" onclick="resetBookingForm()" class="text-xs font-semibold text-[#5C7C68] hover:underline pt-2">
+          <button type="button" id="newBookingBtn" onclick="resetBookingForm()" class="text-xs font-semibold text-[#5C7C68] hover:underline pt-2">
             + Buat Pemesanan Baru
           </button>
         </div>
@@ -630,7 +632,12 @@
               <input type="range" id="settingBlurRange" min="8" max="45" value="26" oninput="document.getElementById('blurValLabel').textContent=this.value" class="w-full accent-[#132A23]" />
             </div>
             <div>
-              <label class="block text-xs font-bold text-[#132A23] mb-1">Upload Logo PNG Transparan (Opsional)</label>
+              <label class="block text-xs font-bold text-[#132A23] mb-1">Link Logo (URL gambar, mis. Cloudflare R2)</label>
+              <input type="text" id="settingLogoUrl" placeholder="https://studio-assets.bydinakara.com/logo/logo.png" class="glass-input w-full rounded-xl px-3 py-2 text-xs" />
+              <p class="text-[10px] text-[#5C7C68] mt-1 leading-snug">Dipakai lebih dulu daripada logo unggahan. Harus berawalan https:// dan bisa dibuka publik. Untuk mengganti logo, pakai nama file baru supaya tidak tertahan cache.</p>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-[#132A23] mb-1">Atau upload Logo PNG Transparan (Opsional)</label>
               <input type="file" accept="image/png,image/webp" onchange="handleLogoUpload(event)" class="text-xs" />
             </div>
             <div>
@@ -973,6 +980,22 @@
       strip.classList.remove('hidden');
     }
 
+    // Logo tampil seketika di kunjungan berikutnya (dari cache browser), tanpa menunggu data dari server.
+    const BRAND_CACHE_KEY = 'bkr_brand_v1';
+    let brandReady = false;
+    (function earlyBrand() {
+      try {
+        const c = JSON.parse(localStorage.getItem(BRAND_CACHE_KEY) || 'null');
+        const src = c && (c.u || c.d);
+        if (src && (/^https:\/\/[^\s"'<>\\]{4,480}$/.test(src) || /^data:image\/(png|jpeg|webp|svg\+xml);base64,[A-Za-z0-9+/=]+$/.test(src))) {
+          const img = document.getElementById('brandLogoImg');
+          img.src = src; img.style.height = (Number(c.z) || 84) + 'px';
+          img.classList.remove('hidden'); document.getElementById('defaultBrandLogo').classList.add('hidden');
+        }
+      } catch (e) {}
+      // Bila server lambat/gagal: setelah 4 detik tampilkan teks nama brand (bila belum ada logo).
+      setTimeout(() => { if (!brandReady && document.getElementById('brandLogoImg').classList.contains('hidden')) document.getElementById('defaultBrandLogo').style.visibility = 'visible'; }, 4000);
+    })();
     function applyBranding() {
       const s = state.settings;
       document.documentElement.style.setProperty('--blur-amount', (s.blurPx || 26) + 'px');
@@ -981,16 +1004,22 @@
 
       const logoImg = document.getElementById('brandLogoImg');
       const defLogo = document.getElementById('defaultBrandLogo');
-      if (s.logoDataUrl) {
-        logoImg.src = s.logoDataUrl;
+      const logoSrc = s.logoUrl || s.logoDataUrl;          // URL (mis. Cloudflare R2) diutamakan daripada logo unggahan
+      brandReady = true;
+      if (logoSrc) {
+        if (logoImg.getAttribute('src') !== logoSrc) logoImg.src = logoSrc;
         logoImg.style.height = (s.logoSize || 84) + 'px';
         logoImg.classList.remove('hidden');
         defLogo.classList.add('hidden');
+        // Bila gambar gagal dimuat (link salah/terhapus), tampilkan teks nama brand sebagai cadangan.
+        logoImg.onerror = () => { logoImg.classList.add('hidden'); defLogo.classList.remove('hidden'); defLogo.style.visibility = 'visible'; };
       } else {
         logoImg.classList.add('hidden');
         defLogo.classList.remove('hidden');
+        defLogo.style.visibility = 'visible';
         defLogo.style.transform = `scale(${(s.logoSize || 84) / 84})`;
       }
+      try { localStorage.setItem(BRAND_CACHE_KEY, JSON.stringify({ u: s.logoUrl || '', d: (s.logoDataUrl && s.logoDataUrl.length <= 150000) ? s.logoDataUrl : '', z: s.logoSize || 84 })); } catch (e) {}
 
       renderPromoBanner();
 
@@ -1488,6 +1517,8 @@
       };
       latestConfirmedBooking = record;
       bookedDates.add(selectedDateStr);
+      wipeBookingFields();      // data klien tidak dibiarkan tersisa di form (tombol Kembali / pemesanan ulang tampil kosong)
+      startNewBookingCooldown(Number(json.cooldownSec) || 0);
 
       document.getElementById('confirmedBookingId').textContent = `ID: ${json.bookingId}`;
       document.getElementById('paymentFormWrapper').classList.add('hidden');
@@ -1496,14 +1527,53 @@
       renderCalendar();
     }
 
-    function resetBookingForm() {
-      document.getElementById('paymentFormWrapper').classList.remove('hidden');
-      document.getElementById('bookingSuccessWrapper').classList.add('hidden');
-      selectedDateStr = '';
-      renderCalendar();
-      maxUnlocked = 1;
-      goToStep(1);
+    // Mengosongkan seluruh isian formulir klien (kembali ke nilai awal HTML).
+    function wipeBookingFields() {
+      ['step1Section', 'step2Section', 'step3Section', 'step4Section'].forEach(id => {
+        const sec = document.getElementById(id);
+        if (!sec) return;
+        sec.querySelectorAll('input, textarea').forEach(el => {
+          if (el.type === 'checkbox' || el.type === 'radio') el.checked = el.defaultChecked; else el.value = el.defaultValue;
+        });
+        sec.querySelectorAll('select').forEach(el => { el.selectedIndex = 0; });
+      });
+      try { renderChildrenInputs(); } catch (e) {}
     }
+
+    // "Buat Pemesanan Baru": muat ulang halaman dari awal agar semua isian, pilihan paket/add-on/tanggal,
+    // token formulir, dan verifikasi Turnstile benar-benar baru (tidak ada data booking sebelumnya yang tersisa).
+    // Jeda sebelum bisa memesan lagi dari perangkat ini (waktu dari server; server juga menahan lewat cookie).
+    let cooldownUntil = 0, cooldownTimer = null;
+    function startNewBookingCooldown(sec) {
+      const btn = document.getElementById('newBookingBtn');
+      if (!btn) return;
+      clearInterval(cooldownTimer);
+      cooldownUntil = sec > 0 ? Date.now() + sec * 1000 : 0;
+      const tick = () => {
+        const left = Math.max(0, Math.ceil((cooldownUntil - Date.now()) / 1000));
+        if (left > 0) {
+          btn.disabled = true; btn.classList.add('opacity-60', 'cursor-not-allowed');
+          btn.textContent = `+ Buat Pemesanan Baru (bisa lagi dalam ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')})`;
+        } else {
+          clearInterval(cooldownTimer); btn.disabled = false; btn.classList.remove('opacity-60', 'cursor-not-allowed');
+          btn.textContent = '+ Buat Pemesanan Baru';
+        }
+      };
+      tick();
+      if (cooldownUntil) cooldownTimer = setInterval(tick, 1000);
+    }
+
+    function resetBookingForm() {
+      if (Date.now() < cooldownUntil) return;
+      wipeBookingFields();
+      latestConfirmedBooking = null;
+      window.location.assign(window.location.pathname);
+    }
+    // Tombol Kembali di browser tidak boleh memunculkan layar sukses/isian lama dari cache halaman.
+    window.addEventListener('pageshow', (e) => {
+      const ok = document.getElementById('bookingSuccessWrapper');
+      if (e.persisted && ok && !ok.classList.contains('hidden')) window.location.reload();
+    });
 
     function sendClientConfirmationWA() {
       if (!latestConfirmedBooking) return;
@@ -2746,6 +2816,7 @@
     function loadBrandingInputs() {
       const s = state.settings;
       document.getElementById('settingCoverUrl').value = s.coverUrl;
+      document.getElementById('settingLogoUrl').value = s.logoUrl || '';
       document.getElementById('settingBlurRange').value = s.blurPx;
       document.getElementById('blurValLabel').textContent = s.blurPx;
       document.getElementById('settingLogoSize').value = s.logoSize;
@@ -2792,6 +2863,9 @@
     function readBrandingInputs() {
       state.settings.coverUrl = document.getElementById('settingCoverUrl').value.trim() || state.settings.coverUrl;
       state.settings.blurPx = Number(document.getElementById('settingBlurRange').value || 26);
+      const logoUrlInput = document.getElementById('settingLogoUrl').value.trim();
+      if (logoUrlInput && !/^https:\/\/[^\s"'<>\\]{4,480}$/.test(logoUrlInput)) alert('Link logo harus berawalan https:// dan tidak boleh mengandung spasi. Link logo tidak disimpan.');
+      else state.settings.logoUrl = logoUrlInput;
       state.settings.logoSize = Number(document.getElementById('settingLogoSize').value || 84);
       state.settings.heroDesc = document.getElementById('settingHeroDesc').value.trim();
       state.settings.adminWa = document.getElementById('settingAdminWa').value.trim();
