@@ -62,6 +62,7 @@ export default async function handler(req, res) {
         patch.galleryLink = link;
       }
       if (!id) return res.status(400).json({ error: 'ID booking tidak valid.' });
+      if (body.force === true) patch.force = true;     // admin memaksa konfirmasi walau bentrok
       await gas('updateBooking', patch);
       invalidatePublicCache();
       return res.status(200).json({ ok: true });

@@ -85,7 +85,7 @@
 
   <!-- Background Semi Blur -->
   <div class="bg-wrapper">
-    <img id="coverBgImage" class="bg-image" src="https://studio-assets.bydinakara.com/testimoni/hana.jpg" alt="Background" />
+    <img id="coverBgImage" class="bg-image" src="https://images.unsplash.com/photo-1511895426328-dc8714191300?auto=format&fit=crop&w=1920&q=80" alt="Background" />
   </div>
   <div class="bg-overlay"></div>
 
@@ -355,7 +355,7 @@
         <div id="paymentFormWrapper" class="space-y-6">
           <div class="border-b border-[#132A23]/10 pb-3">
             <h2 class="text-lg sm:text-xl font-bold text-[#132A23]">Pembayaran DP &amp; Konfirmasi Jadwal</h2>
-            <p class="text-xs text-[#4C6158] mt-0.5">Pilih rekening tujuan transfer DP (50%) untuk mengunci tanggal sesi Anda.</p>
+            <p class="text-xs text-[#4C6158] mt-0.5">Pilih rekening tujuan transfer DP (50%). Jadwal Anda terkunci setelah DP diterima dan dikonfirmasi admin. Biaya transport (bila ada) dikonfirmasi terpisah melalui WhatsApp.</p>
           </div>
 
           <div class="bg-[#132A23] text-white rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -415,7 +415,7 @@
             </button>
             <button type="button" id="submitBookingBtn" onclick="submitFinalBooking()" class="bg-[#132A23] hover:bg-[#1F4035] text-white font-bold text-sm px-6 py-3.5 rounded-2xl shadow-xl flex items-center gap-2 transition">
               <i data-lucide="check-circle" class="w-4 h-4"></i>
-              <span>Konfirmasi &amp; Kunci Jadwal</span>
+              <span>Kirim Permintaan Booking</span>
             </button>
           </div>
         </div>
@@ -429,7 +429,7 @@
             <span id="confirmedBookingId" class="text-xs font-bold bg-[#E5ECE7] text-[#132A23] px-3 py-1 rounded-full">ID: BKR-000000</span>
             <h3 class="text-xl font-extrabold text-[#132A23] mt-2">Permintaan Jadwal Terkirim!</h3>
             <p class="text-xs sm:text-sm text-[#4C6158] max-w-md mx-auto mt-1">
-              Data sesi Anda telah tercatat. Silakan unduh Invoice PDF atau kirim bukti transfer DP melalui WhatsApp Admin.
+              Permintaan booking Anda telah tercatat. Jadwal terkunci setelah DP diterima dan dikonfirmasi admin, jadi silakan unduh Invoice PDF dan kirim bukti transfer DP melalui WhatsApp Admin. Biaya transport (bila ada) akan dikonfirmasi admin terpisah melalui WhatsApp.
             </p>
           </div>
 
@@ -740,7 +740,29 @@
   <!-- Hidden Printable Invoice Container -->
 
   <script>
-    const FORM_OPENED_AT = Date.now();
+    // Token formulir dari server (anti-spam) + opsional Cloudflare Turnstile.
+    let FORM_TOKEN = '', FORM_TOKEN_AT = 0, TURNSTILE_KEY = '', cfToken = '', tsWidget = null;
+    async function loadFormToken() {
+      try {
+        const r = await fetch('/api/token', { cache: 'no-store' });
+        const j = await r.json();
+        if (j && j.token) { FORM_TOKEN = j.token; FORM_TOKEN_AT = Date.now(); }
+        if (j && j.turnstileSiteKey && !TURNSTILE_KEY) { TURNSTILE_KEY = j.turnstileSiteKey; setupTurnstile(); }
+      } catch (e) { /* dicoba lagi saat kirim */ }
+    }
+    function setupTurnstile() {
+      const btn = document.getElementById('submitBookingBtn');
+      if (!btn || document.getElementById('turnstileBox')) return;
+      const box = document.createElement('div');
+      box.id = 'turnstileBox'; box.className = 'flex justify-center my-3';
+      btn.parentNode.insertBefore(box, btn);
+      const s = document.createElement('script');
+      s.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit'; s.async = true; s.defer = true;
+      s.onload = () => { try { tsWidget = turnstile.render(box, { sitekey: TURNSTILE_KEY, callback: (t) => { cfToken = t; }, 'expired-callback': () => { cfToken = ''; }, 'error-callback': () => { cfToken = ''; } }); } catch (e) {} };
+      document.head.appendChild(s);
+    }
+    function resetTurnstile() { cfToken = ''; try { if (tsWidget !== null) turnstile.reset(tsWidget); } catch (e) {} }
+    loadFormToken();
 
     function escapeHTML(str) {
       return String(str ?? '')
@@ -1330,7 +1352,7 @@
             <span>Total Biaya Akhir</span><span>${formatRp(total)}</span>
           </div>
           <div class="flex justify-between text-xs font-bold text-[#1F4035]">
-            <span>DP Kunci Jadwal (50%)</span><span>${formatRp(dp)}</span>
+            <span>DP untuk Konfirmasi Jadwal (50%)</span><span>${formatRp(dp)}</span>
           </div>
         </div>`;
     }
@@ -1390,18 +1412,24 @@
     async function submitFinalBooking() {
       const btn = document.getElementById('submitBookingBtn');
       if (btn.disabled) return;
+      if (TURNSTILE_KEY && !cfToken) { alert('Selesaikan verifikasi keamanan (kotak centang) terlebih dahulu.'); return; }
       btn.disabled = true;
-      btn.innerHTML = '<span>Memproses Jadwal...</span>';
+      // Token harus ada dan "matang" (>= 6 detik) agar tidak ditolak sebagai pengiriman terlalu cepat.
+      if (!FORM_TOKEN || Date.now() - FORM_TOKEN_AT > 2 * 3600e3) await loadFormToken();
+      const wait = 6500 - (Date.now() - FORM_TOKEN_AT);
+      if (FORM_TOKEN && wait > 0) await new Promise(r => setTimeout(r, wait));
+      btn.innerHTML = '<span>Mengirim Permintaan...</span>';
       const restoreBtn = () => {
         btn.disabled = false;
-        btn.innerHTML = '<i data-lucide="check-circle" class="w-4 h-4"></i><span>Konfirmasi &amp; Kunci Jadwal</span>';
+        btn.innerHTML = '<i data-lucide="check-circle" class="w-4 h-4"></i><span>Kirim Permintaan Booking</span>';
         lucide.createIcons();
       };
 
       const { pkg, chosenAddons } = calculateTotals();
       const payload = {
         _hp_field: document.getElementById('hpWebsiteField').value,
-        _opened_at: FORM_OPENED_AT,
+        formToken: FORM_TOKEN,
+        cfToken,
         clientName: document.getElementById('clientName').value.trim(),
         whatsapp: normalizeWaInput(document.getElementById('clientWa').value),
         instagram: document.getElementById('clientIg').value.trim(),
@@ -1435,6 +1463,8 @@
         errMsg = 'Koneksi bermasalah. Booking belum tersimpan, silakan coba lagi.';
       }
 
+      // Token & Turnstile hanya berlaku sekali: setelah percobaan apa pun, minta yang baru.
+      FORM_TOKEN = ''; resetTurnstile(); loadFormToken();   // token baru disiapkan di latar belakang
       if (errMsg) {
         alert(errMsg);
         if (status === 409) {
@@ -2135,6 +2165,7 @@
           <label class="text-[10px] font-bold text-[#5C7C68]">Pembayaran
             <select onchange="changeBookingPayment('${id}', this.value)" class="glass-input w-full rounded-xl px-2.5 py-2 text-xs mt-0.5">${opts(PAYMENT_STATUSES, pay)}</select></label>
         </div>
+        ${(b.status || 'Menunggu DP') === 'Menunggu DP' && !b.archived ? `<div class="mt-2 text-[11px] font-semibold text-amber-900 bg-amber-100/80 rounded-xl px-3 py-2 leading-snug">Jadwal ini <strong>belum terkunci</strong> untuk klien lain. Setelah DP masuk, ubah status ke <strong>Terjadwal</strong> atau pembayaran ke DP/Lunas untuk mengunci.</div>` : ''}
         ${card('Kontak',
           row('Nama', escapeHTML(b.clientName)) +
           row('WhatsApp', `<a href="https://wa.me/${escapeHTML(b.whatsapp)}" target="_blank" rel="noopener noreferrer" class="underline">+${escapeHTML(b.whatsapp)}</a>`) +
@@ -2212,7 +2243,7 @@
       const pkgs = state.packages.filter(p => !p.archived || p.id === curPkgId);
       const curAddonIds = (b.addonIds && b.addonIds.length) ? b.addonIds
         : String(b.addons || '').split(', ').map(n => state.addons.find(a => a.name === n)?.id).filter(Boolean);
-      const addons = state.addons.filter(a => a.active || curAddonIds.includes(a.id));
+      const addons = state.addons;   // semua add-on, termasuk yang disembunyikan dari form klien (mis. biaya transport yang diisi manual oleh admin)
 
       document.getElementById('bdBody').innerHTML = `
         <div class="bg-amber-50 border border-amber-200 text-amber-900 text-[11px] font-semibold rounded-xl px-3 py-2">Mode edit: perbaiki data yang salah diisi klien. Harga dihitung ulang otomatis bila paket, add-on, jumlah orang, atau tanggal diubah.</div>
@@ -2256,7 +2287,7 @@
           <div>
             <div class="text-[10px] font-bold text-[#5C7C68] mb-1">Add-on</div>
             <div class="flex flex-wrap gap-1.5">
-              ${addons.length ? addons.map(a => `<label class="inline-flex items-center gap-1.5 bg-[#E5ECE7] px-2.5 py-1.5 rounded-lg text-[11px] font-bold text-[#132A23] cursor-pointer"><input type="checkbox" class="ed-addon accent-[#132A23]" value="${escapeHTML(a.id)}" ${curAddonIds.includes(a.id) ? 'checked' : ''} />${escapeHTML(a.name)} (+${formatRp(a.price)})</label>`).join('') : '<span class="text-xs text-[#8A9A92]">Belum ada add-on.</span>'}
+              ${addons.length ? addons.map(a => `<label class="inline-flex items-center gap-1.5 bg-[#E5ECE7] px-2.5 py-1.5 rounded-lg text-[11px] font-bold text-[#132A23] cursor-pointer"><input type="checkbox" class="ed-addon accent-[#132A23]" value="${escapeHTML(a.id)}" ${curAddonIds.includes(a.id) ? 'checked' : ''} />${escapeHTML(a.name)} (+${formatRp(Math.max(0, (Number(a.price) || 0) - addonDiscountOf(a))) })${a.active ? '' : ' <em class="not-italic text-[9px] opacity-60">tersembunyi</em>'}</label>`).join('') : '<span class="text-xs text-[#8A9A92]">Belum ada add-on.</span>'}
             </div>
           </div>
           <label class="block text-[10px] font-bold text-[#5C7C68]">Rekening DP
@@ -2303,16 +2334,21 @@
       }
     }
 
-    async function patchBooking(id, patch) {
+    async function patchBooking(id, patch, force) {
       const b = state.bookings.find(x => x.id === id);
       if (!b) return false;
       try {
-        await adminApi('updateBooking', { id, ...patch });
+        await adminApi('updateBooking', { id, ...patch, ...(force === true ? { force: true } : {}) });
         Object.assign(b, patch);
         renderAdminBookings(); renderBookingDetail();
         await refreshBookedDates();
         return true;
       } catch (e) {
+        if (['date_taken', 'date_blocked', 'time_taken', 'time_blocked'].includes(e.code) && force !== true) {
+          renderAdminBookings(); renderBookingDetail();
+          if (confirm(`Booking ini belum bisa dikonfirmasi: ${e.message}\n\nJadwal sudah dipakai booking lain yang terkonfirmasi. Tetap konfirmasi (jadwal akan bentrok)?`)) return patchBooking(id, patch, true);
+          return false;
+        }
         alert('Gagal memperbarui booking: ' + e.message);
         renderAdminBookings(); renderBookingDetail();
         return false;

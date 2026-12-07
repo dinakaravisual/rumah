@@ -3,7 +3,8 @@ import { gas, GasError } from '../lib/gas.js';
 import { getPublicData, invalidatePublicCache } from '../lib/config.js';
 import { computeQuote } from '../lib/pricing.js';
 import { clientIpHash, originAllowed } from '../lib/http.js';
-import { EMAIL, TIME, normalizePhone, safe, validDate } from '../lib/validate.js';
+import { EMAIL, TIME, normalizePhone, safe, validDate, hasLink, badLocationLink, repeatedJunk, hasLetters } from '../lib/validate.js';
+import { checkFormToken, turnstileEnabled, verifyTurnstile } from '../lib/token.js';
 
 const escapeTg = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const note = (v) => { const t = String(v || '').replace(/^'/, '').trim(); return t && t !== '-'; };
@@ -30,8 +31,17 @@ export default async function handler(req, res) {
 
   const data = req.body || {};
   if (data._hp_field) return res.status(200).json({ success: true, bookingId: 'BKR-0000000000' }); // honeypot: bot dikelabui
-  if (Date.now() - Number(data._opened_at || 0) < 3000) {
-    return res.status(400).json({ error: 'Formulir terkirim terlalu cepat. Coba lagi.' });
+
+  // Token formulir bertanda tangan server (tidak bisa dipalsukan): wajib, sudah diisi >= 6 detik, belum kedaluwarsa.
+  const tk = checkFormToken(data.formToken);
+  if (!tk.ok) {
+    const msg = tk.reason === 'young' ? 'Formulir terkirim terlalu cepat. Coba lagi.'
+      : 'Sesi formulir kedaluwarsa. Muat ulang halaman lalu isi kembali.';
+    return res.status(400).json({ error: msg, code: 'bad_token' });
+  }
+  // Cloudflare Turnstile (aktif bila kunci diisi di Vercel).
+  if (turnstileEnabled() && !(await verifyTurnstile(data.cfToken, clientIpHash(req) ? undefined : undefined))) {
+    return res.status(400).json({ error: 'Verifikasi keamanan gagal. Muat ulang halaman lalu coba lagi.', code: 'turnstile' });
   }
 
   const clientName = String(data.clientName || '').trim().slice(0, 80);
@@ -43,6 +53,13 @@ export default async function handler(req, res) {
 
   if (!clientName || !phone || !location || !validDate(sessionDate)) {
     return res.status(400).json({ error: 'Data booking tidak valid atau belum lengkap.' });
+  }
+  // Penyaring isi: nama wajib berhuruf, tanpa tautan/promosi, tanpa teks berulang-ulang.
+  const textFields = [clientName, data.instagram, data.childrenDetails, data.preferences, data.restrictions];
+  if (!hasLetters(clientName) || textFields.some((v) => repeatedJunk(v)) || repeatedJunk(location)
+    || hasLink(clientName) || [data.childrenDetails, data.preferences, data.restrictions].some((v) => hasLink(v))
+    || /https?:\/\/|www\./i.test(String(data.instagram || '')) || badLocationLink(location)) {
+    return res.status(400).json({ error: 'Data tidak dapat diproses. Tautan/promosi tidak diperbolehkan di kolom ini.', code: 'content' });
   }
   const email = String(data.email || '').trim().toLowerCase();
   if (email && (email.length > 120 || !EMAIL.test(email))) {
@@ -109,7 +126,7 @@ export default async function handler(req, res) {
   };
 
   try {
-    await gas('createBooking', { booking, ip: clientIpHash(req) });
+    await gas('createBooking', { booking, ip: clientIpHash(req), token: tk.nonce });
   } catch (e) {
     const code = e instanceof GasError ? e.code : 'unknown';
     console.error('[booking] sheet gagal:', code, e?.detail || '');
@@ -124,6 +141,10 @@ export default async function handler(req, res) {
       return res.status(409).json({ error: msg, code });
     }
     if (code === 'rate_limited') return res.status(429).json({ error: 'Terlalu banyak percobaan booking. Coba lagi nanti.', code });
+    if (code === 'busy') return res.status(429).json({ error: 'Sistem sedang menerima banyak permintaan. Coba lagi beberapa menit lagi.', code });
+    if (code === 'token_used') return res.status(400).json({ error: 'Sesi formulir sudah dipakai. Muat ulang halaman lalu isi kembali.', code: 'bad_token' });
+    if (code === 'duplicate') return res.status(422).json({ error: 'Nomor WhatsApp ini sudah punya booking di tanggal tersebut. Hubungi admin bila ingin mengubah jadwal.', code });
+    if (code === 'too_many_pending') return res.status(422).json({ error: 'Masih ada booking dengan nomor ini yang menunggu DP. Selesaikan DP-nya atau hubungi admin.', code });
     return res.status(code === 'not_configured' ? 500 : 502).json({ error: 'Booking belum tersimpan karena gangguan server. Silakan coba lagi.', code });
   }
   invalidatePublicCache();
@@ -145,6 +166,7 @@ export default async function handler(req, res) {
     note(booking.preferences) ? `📝 <b>Momen yang diinginkan:</b> ${escapeTg(booking.preferences)}` : null,
     note(booking.restrictions) ? `⛔ <b>Hal yang tidak boleh:</b> ${escapeTg(booking.restrictions)}` : null,
     `💳 <b>Total Akhir:</b> Rp ${quote.total.toLocaleString('id-ID')} (DP: Rp ${quote.dp.toLocaleString('id-ID')} via ${bank})`,
+    `⏳ <i>Jadwal belum terkunci. Setelah DP masuk, ubah status ke Terjadwal di dashboard.</i>`,
   ].filter(Boolean).join('\n'));
 
   return res.status(200).json({
