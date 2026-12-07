@@ -25,12 +25,31 @@ async function notifyTelegram(text) {
   }
 }
 
+const cooldownSeconds = () => {
+  const raw = process.env.BOOKING_COOLDOWN_MIN;
+  const min = raw === undefined || raw === '' ? 5 : Number(raw);
+  return Number.isFinite(min) && min > 0 ? Math.min(120, Math.round(min)) * 60 : 0;
+};
+
 export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
   if (!originAllowed(req)) return res.status(403).json({ error: 'Akses ditolak.' });
 
   const data = req.body || {};
   if (data._hp_field) return res.status(200).json({ success: true, bookingId: 'BKR-0000000000' }); // honeypot: bot dikelabui
+
+  // Jeda antar pemesanan dari browser yang sama (cookie diset saat booking berhasil). BOOKING_COOLDOWN_MIN: menit, 0 = mati.
+  const cooldownSec = cooldownSeconds();
+  if (cooldownSec > 0) {
+    const m = String(req.headers.cookie || '').match(/(?:^|;\s*)bkr_last=(\d{10,15})/);
+    const wait = m ? Math.ceil((Number(m[1]) + cooldownSec * 1000 - Date.now()) / 1000) : 0;
+    if (wait > 0 && wait <= cooldownSec) {
+      return res.status(429).json({
+        error: `Pemesanan baru dari perangkat ini bisa dibuat lagi dalam ${Math.ceil(wait / 60)} menit. Hubungi admin lewat WhatsApp bila perlu cepat.`,
+        code: 'cooldown', waitSec: wait,
+      });
+    }
+  }
 
   // Token formulir bertanda tangan server (tidak bisa dipalsukan): wajib, sudah diisi >= 6 detik, belum kedaluwarsa.
   const tk = checkFormToken(data.formToken);
@@ -169,9 +188,11 @@ export default async function handler(req, res) {
     `⏳ <i>Jadwal belum terkunci. Setelah DP masuk, ubah status ke Terjadwal di dashboard.</i>`,
   ].filter(Boolean).join('\n'));
 
+  if (cooldownSec > 0) res.setHeader('Set-Cookie', `bkr_last=${Date.now()}; Max-Age=${cooldownSec}; Path=/; HttpOnly; Secure; SameSite=Strict`);
   return res.status(200).json({
     success: true,
     bookingId,
+    cooldownSec,
     booking: {
       packageName: quote.pkg.name, addons: addonsText, subtotalPrice: quote.subtotal,
       discountAmount: quote.discountAmount, discountLabel: quote.discountLabel,
