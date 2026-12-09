@@ -98,7 +98,7 @@ main{padding:26px 28px 80px;width:100%;min-width:0}
 .banner{background:rgba(224,100,100,.12);border:1px solid rgba(224,100,100,.35);color:var(--danger);border-radius:10px;padding:10px 14px;font-size:12px;margin-bottom:14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .banner button{margin-left:auto}
 
-.head,.item{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) 410px;gap:20px;align-items:center;padding:14px 20px}
+.head,.item{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) 480px;gap:20px;align-items:center;padding:14px 20px}
 @media(max-width:1240px){.head,.item{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) 300px}}
 .head{font-size:10px;letter-spacing:2px;color:var(--mu2);border-bottom:1px solid var(--line)}
 .item{border-bottom:1px solid var(--line);transition:background .2s}
@@ -150,6 +150,22 @@ main{padding:26px 28px 80px;width:100%;min-width:0}
 .fopt b{display:block;font-size:17px;font-weight:600}
 .fopt small{display:block;color:var(--mu);font-size:11px;margin-top:2px;font-family:var(--f-body)}
 .fopt .aa{font-size:22px;color:var(--mu)}
+.tbn{font-size:12px;line-height:1.6;color:var(--mu);background:var(--glass);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-top:14px}
+.tbl{display:grid;gap:8px;margin-top:14px}
+.tr{display:grid;grid-template-columns:30px minmax(0,1fr) auto 42px;gap:10px;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--field);transition:border-color .2s,box-shadow .2s}
+.tr.drag{border-color:var(--tx);box-shadow:var(--shadow);position:relative;z-index:2}
+.tr .hd{width:30px;height:36px;display:flex;align-items:center;justify-content:center;background:none;border:0;border-radius:8px;color:var(--mu);cursor:grab;touch-action:none}
+.tr .hd:hover{background:var(--glass)}
+.tr .hd svg{stroke-width:3.2}
+.tr.drag .hd{cursor:grabbing}
+.tr .tn{min-width:0;transition:opacity .2s}
+.tr .tn b{display:block;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tr .tn small{display:block;color:var(--mu2);font-size:11px;margin-top:2px;line-height:1.4}
+.tr .mv{display:flex;gap:4px}
+.tr .mv button{width:30px;height:30px;display:flex;align-items:center;justify-content:center;border:1px solid var(--line);border-radius:8px;background:var(--glass)}
+.tr .mv button:hover:not(:disabled){background:var(--glass2)}
+.tr .mv button:disabled{opacity:.3;cursor:not-allowed}
+.tr.off .tn{opacity:.45}
 #toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:var(--inv-bg);color:var(--inv-tx);padding:10px 18px;border-radius:10px;font-size:12px;opacity:0;pointer-events:none;transition:.3s;z-index:70;max-width:90vw;text-align:center;box-shadow:var(--shadow)}
 #toast.on{opacity:1}
 
@@ -294,6 +310,19 @@ main{padding:26px 28px 80px;width:100%;min-width:0}
     </div>
   </div>
 </div>
+<!-- MODAL: atur tab galeri -->
+<div class="modal hide" id="mTabs" role="dialog" aria-modal="true" aria-labelledby="tbT">
+  <div class="card" style="max-width:560px">
+    <h3 class="serif" id="tbT">Atur tab galeri</h3>
+    <p class="sub" id="tbSub"></p>
+    <div class="tbn">Nama tab mengikuti nama folder di Google Drive. Seret ikon titik atau pakai panah untuk mengatur urutan; tab paling atas terbuka lebih dulu. Saklar mati menyembunyikan tab dari klien, foto tidak dihapus.</div>
+    <div class="hint" id="tbLoad" style="margin-top:16px"></div>
+    <div class="tbl" id="tbList"></div>
+    <div class="hint hide" id="tbLegacy">Belum pernah diatur: galeri klien masih memakai tampilan lama (tanpa tab “Semua”). Pengaturan baru berlaku setelah Simpan.</div>
+    <div class="err" id="tbErr" style="margin-top:14px"></div>
+    <div class="mfoot"><button class="btn2" type="button" id="tbReset" disabled>Kembalikan ke bawaan</button><button class="btn2" type="button" data-close="mTabs">Batal</button><button class="btn" id="tbSave" type="button" disabled>Simpan</button></div>
+  </div>
+</div>
 <div id="toast" role="status" aria-live="polite"></div>
 
 <script src="/galeri/config.js"></script>
@@ -307,7 +336,7 @@ var LS='galeri_induk_pins';
 var ICON={
   plus:'M12 5v14M5 12h14',copy:'M9 9h10v10H9zM5 15V5h10',ext:'M14 4h6v6M20 4l-9 9M18 14v6H4V6h6',
   edit:'M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4',trash:'M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3',
-  lock:'M6 11h12v9H6zM8 11V8a4 4 0 0 1 8 0v3',send:'M4 5h16v11H9l-5 4V5z',grid:'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z',
+  lock:'M6 11h12v9H6zM8 11V8a4 4 0 0 1 8 0v3',grip:'M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01',up:'M6 15l6-6 6 6',down:'M6 9l6 6 6-6',tabs:'M4 6h16M4 12h16M4 18h10',send:'M4 5h16v11H9l-5 4V5z',grid:'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z',
   dot:'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z',sun:'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4',moon:'M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z'
 };
 function ico(n){return '<svg class="i" viewBox="0 0 24 24"><path d="'+ICON[n]+'"/></svg>'}
@@ -440,6 +469,7 @@ function renderList(){
       +'<a class="btn2" target="_blank" rel="noopener" href="'+escapeHTML(Brands.link(k,p.projectId))+'">'+ico('ext')+'Buka</a>'
       +'<button class="btn2" data-act="copy" '+a+' type="button">'+ico('copy')+'Salin</button>'
       +'<button class="btn2" data-act="wa" '+a+' type="button">'+ico('send')+'Kirim</button>'
+      +'<button class="btn2" data-act="tabs" '+a+' type="button">'+ico('tabs')+'Tab</button>'
       +'<button class="btn2" data-act="edit" '+a+' type="button">'+ico('edit')+'Edit</button>'
       +'<button class="btn2 danger" data-act="del" '+a+' type="button" aria-label="Hapus '+escapeHTML(p.clientName)+'">'+ico('trash')+'Hapus</button>'
       +'</div></div>';
@@ -462,6 +492,7 @@ $('list').addEventListener('click',function(e){
   if(act==='copy')copy(link);
   else if(act==='wa')window.open('https://wa.me/?text='+encodeURIComponent('Halo, galeri foto '+p.clientName+' sudah siap: '+link),'_blank','noopener');
   else if(act==='edit')openForm('edit',k,p);
+  else if(act==='tabs')openTabs(k,p);
   else if(act==='del')openDel(k,p);
 });
 $('q').addEventListener('input',function(){query=this.value;renderList()});
@@ -631,6 +662,114 @@ $('delOk').addEventListener('click',async function(){
   }catch(e){$('delErr').textContent=e.message}
   b.disabled=false;b.textContent='Ya, hapus';
 });
+
+/* ---------- atur tab galeri ---------- */
+var TB=null,tbSeq=0,tbDrag=null;
+var TBN={__all:'gabungan semua tab yang aktif',__root:'foto di folder utama'};
+function tbRow(t,on){
+  var n=escapeHTML(t.name);
+  return '<div class="tr'+(on?'':' off')+'" data-k="'+escapeHTML(t.key)+'" data-c="'+(+t.count||0)+'">'
+    +'<button class="hd" type="button" aria-label="Seret untuk mengubah urutan '+n+'">'+ico('grip')+'</button>'
+    +'<div class="tn"><b>'+n+'</b><small></small></div>'
+    +'<div class="mv"><button type="button" data-mv="-1" aria-label="Naikkan '+n+'">'+ico('up')+'</button><button type="button" data-mv="1" aria-label="Turunkan '+n+'">'+ico('down')+'</button></div>'
+    +'<label class="sw"><input type="checkbox" data-sw'+(on?' checked':'')+' aria-label="Tampilkan '+n+' di galeri klien"><i></i></label></div>';
+}
+function tbRows(){return Array.prototype.slice.call($('tbList').children)}
+function tbRefresh(){
+  var rows=tbRows(),sum=0;
+  rows.forEach(function(r){if(r.getAttribute('data-k')!=='__all'&&r.querySelector('[data-sw]').checked)sum+=+r.getAttribute('data-c')});
+  rows.forEach(function(r,i){
+    var k=r.getAttribute('data-k'),on=r.querySelector('[data-sw]').checked,c=k==='__all'?sum:+r.getAttribute('data-c');
+    r.classList.toggle('off',!on);
+    r.querySelector('small').textContent=c+' foto · '+(on?(TBN[k]||'subfolder Drive'):'disembunyikan dari klien');
+    var mv=r.querySelectorAll('[data-mv]');mv[0].disabled=i===0;mv[1].disabled=i===rows.length-1;
+  });
+}
+function tbRead(){
+  var order=[],off=[];
+  tbRows().forEach(function(r){var k=r.getAttribute('data-k');order.push(k);if(!r.querySelector('[data-sw]').checked)off.push(k)});
+  return {order:order,off:off};
+}
+function tbHint(m){return /tidak dikenal|unknown|not supported|tidak didukung/i.test(m||'')?'Backend belum mendukung pengaturan tab. Pasang tambahan Apps Script (lihat README, folder apps-script).':(m||'Gagal menyimpan.')}
+async function openTabs(k,p){
+  var seq=++tbSeq;TB={brand:k,id:p.projectId,p:p,seq:seq};
+  $('tbSub').textContent=Brands.get(k).name+' · '+(p.clientName||'');
+  $('tbList').innerHTML='';$('tbErr').textContent='';$('tbLegacy').classList.add('hide');
+  $('tbSave').disabled=true;$('tbReset').disabled=true;
+  $('tbLoad').textContent='Memindai folder Google Drive…';$('tbLoad').classList.remove('hide');
+  openM('mTabs');
+  if(!truthy(p.detectSubfolders,true)){$('tbLoad').textContent='Project ini tidak membaca subfolder. Aktifkan “Deteksi subfolder” lewat Edit terlebih dahulu.';return}
+  try{
+    var r=await callApi(k,{action:'scanFolder',pin:PINS[k],driveUrl:folderUrl(p),detectSubfolders:true});
+    if(!TB||TB.seq!==seq)return;
+    if(!r.success)throw new Error(r.error||'Gagal memindai folder');
+    var d=r.data||{},subs=d.subfolders||[],root=(d.rootPhotos||[]).length,real=[];
+    if(root&&subs.length)real.push({key:'__root',name:'Highlight',count:root});
+    subs.forEach(function(s){real.push({key:String(s.id),name:s.name,count:(s.photos||[]).length||+s.photoCount||0})});
+    if(real.length<2){$('tbLoad').textContent='Folder ini hanya punya satu kelompok foto, jadi belum ada tab yang bisa diatur. Tambahkan subfolder berisi foto di Google Drive.';return}
+    var cfg=p.tabConfig&&Array.isArray(p.tabConfig.order)?p.tabConfig:null;
+    var off=Object.create(null),map=Object.create(null),seen=Object.create(null),list=[];
+    real.forEach(function(t){map[t.key]=t});map['__all']={key:'__all',name:'Semua',count:0};
+    if(cfg){
+      (Array.isArray(cfg.off)?cfg.off:[]).forEach(function(x){off[String(x)]=1});
+      cfg.order.forEach(function(x){x=String(x);if(map[x]&&!seen[x]){seen[x]=1;list.push(x)}});
+      if(!seen['__all']){seen['__all']=1;off['__all']=1;list.unshift('__all')}
+      real.forEach(function(t){if(!seen[t.key]){seen[t.key]=1;list.push(t.key)}});
+    }else{list=['__all'].concat(real.map(function(t){return t.key}))}
+    $('tbList').innerHTML=list.map(function(x){return tbRow(map[x],!off[x])}).join('');
+    $('tbLoad').classList.add('hide');$('tbLegacy').classList.toggle('hide',!!cfg);
+    $('tbSave').disabled=false;$('tbReset').disabled=!cfg;tbRefresh();
+  }catch(e){if(!TB||TB.seq!==seq)return;$('tbLoad').textContent=e.message||'Gagal memuat.'}
+}
+async function tbPost(cfg,okMsg,btn){
+  if(!TB)return;var t=TB,lb=btn.textContent;
+  $('tbErr').textContent='';$('tbSave').disabled=true;$('tbReset').disabled=true;btn.textContent='Menyimpan...';
+  try{
+    var r=await callApi(t.brand,{action:'saveTabConfig',pin:PINS[t.brand],projectId:t.id,tabConfig:cfg});
+    if(!r.success)throw new Error(tbHint(r.error));
+    t.p.tabConfig=cfg===null?null:(r.tabConfig||cfg);
+    if(TB===t)closeM('mTabs');
+    toast(okMsg);loadBrand(t.brand,true);
+  }catch(e){if(TB===t){$('tbErr').textContent=e.message;$('tbSave').disabled=false;$('tbReset').disabled=!(t.p.tabConfig)}}
+  btn.textContent=lb;
+}
+$('tbSave').addEventListener('click',function(){
+  var cfg=tbRead();
+  var on=cfg.order.filter(function(k){return k!=='__all'&&cfg.off.indexOf(k)<0});
+  if(!on.length){$('tbErr').textContent='Aktifkan minimal satu tab folder.';return}
+  tbPost(cfg,'Pengaturan tab disimpan',this);
+});
+$('tbReset').addEventListener('click',function(){tbPost(null,'Dikembalikan ke tampilan bawaan',this)});
+$('tbList').addEventListener('change',function(e){if(e.target.matches&&e.target.matches('[data-sw]'))tbRefresh()});
+$('tbList').addEventListener('click',function(e){
+  var m=e.target.closest('[data-mv]');if(!m)return;
+  var row=m.closest('.tr'),d=+m.getAttribute('data-mv'),list=$('tbList');
+  if(d<0&&row.previousElementSibling)list.insertBefore(row,row.previousElementSibling);
+  else if(d>0&&row.nextElementSibling)list.insertBefore(row.nextElementSibling,row);
+  tbRefresh();
+  var keep=row.querySelector('[data-mv="'+d+'"]');
+  if(keep&&!keep.disabled)keep.focus();else row.querySelector('[data-mv="'+(-d)+'"]').focus();
+  if(row.scrollIntoView)row.scrollIntoView({block:'nearest'});
+});
+/* seret dan lepas (mouse & sentuh) lewat Pointer Events */
+$('tbList').addEventListener('pointerdown',function(e){
+  var h=e.target.closest('.hd');if(!h)return;
+  var row=h.closest('.tr');if(!row)return;
+  e.preventDefault();tbDrag=row;row.classList.add('drag');
+  try{$('tbList').setPointerCapture(e.pointerId)}catch(x){}   /* tangkap di daftar (bukan di pegangan): memindah baris tidak melepas tangkapan */
+});
+$('tbList').addEventListener('pointermove',function(e){
+  if(!tbDrag)return;
+  var list=$('tbList'),rows=tbRows(),y=e.clientY;
+  for(var i=0;i<rows.length;i++){
+    var s=rows[i];if(s===tbDrag)continue;
+    var r=s.getBoundingClientRect();
+    if(y<r.top+r.height/2){if(tbDrag.nextElementSibling!==s)list.insertBefore(tbDrag,s);return}
+  }
+  if(list.lastElementChild!==tbDrag)list.appendChild(tbDrag);
+});
+function tbEnd(){if(!tbDrag)return;tbDrag.classList.remove('drag');tbDrag=null;tbRefresh()}
+['pointerup','pointercancel','lostpointercapture'].forEach(function(ev){$('tbList').addEventListener(ev,tbEnd)});
 
 /* ---------- tutup modal ---------- */
 document.addEventListener('click',function(e){
