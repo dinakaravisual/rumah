@@ -4,19 +4,20 @@ import { getPublicData, invalidatePublicCache } from '../lib/config.js';
 import { computeQuote } from '../lib/pricing.js';
 import { clientIpHash, originAllowed } from '../lib/http.js';
 import { EMAIL, TIME, normalizePhone, safe, validDate, hasLink, badLocationLink, repeatedJunk, hasLetters } from '../lib/validate.js';
+import { buildKeyboard } from '../lib/telegram.js';
 import { checkFormToken, turnstileEnabled, verifyTurnstile } from '../lib/token.js';
 
 const escapeTg = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const note = (v) => { const t = String(v || '').replace(/^'/, '').trim(); return t && t !== '-'; };
 
-async function notifyTelegram(text) {
+async function notifyTelegram(text, replyMarkup) {
   const { TELEGRAM_BOT_TOKEN: token, TELEGRAM_CHAT_ID: chat } = process.env;
   if (!token || !chat) return;
   try {
     const r = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ chat_id: chat, text, parse_mode: 'HTML', disable_web_page_preview: true }),
+      body: JSON.stringify({ chat_id: chat, text, parse_mode: 'HTML', disable_web_page_preview: true, ...(replyMarkup ? { reply_markup: replyMarkup } : {}) }),
       signal: AbortSignal.timeout(6000),
     });
     if (!r.ok) console.error('[booking] telegram status', r.status);
@@ -185,8 +186,8 @@ export default async function handler(req, res) {
     note(booking.preferences) ? `📝 <b>Momen yang diinginkan:</b> ${escapeTg(booking.preferences)}` : null,
     note(booking.restrictions) ? `⛔ <b>Hal yang tidak boleh:</b> ${escapeTg(booking.restrictions)}` : null,
     `💳 <b>Total Akhir:</b> Rp ${quote.total.toLocaleString('id-ID')} (DP: Rp ${quote.dp.toLocaleString('id-ID')} via ${bank})`,
-    `⏳ <i>Jadwal belum terkunci. Setelah DP masuk, ubah status ke Terjadwal di dashboard.</i>`,
-  ].filter(Boolean).join('\n'));
+    `⏳ <i>Jadwal belum terkunci. Tekan ✅ DP → Terjadwal setelah DP masuk (atau ubah di dashboard).</i>`,
+  ].filter(Boolean).join('\n'), buildKeyboard(bookingId, phone));
 
   if (cooldownSec > 0) res.setHeader('Set-Cookie', `bkr_last=${Date.now()}; Max-Age=${cooldownSec}; Path=/; HttpOnly; Secure; SameSite=Strict`);
   return res.status(200).json({
