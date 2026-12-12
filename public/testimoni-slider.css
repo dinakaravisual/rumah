@@ -1,24 +1,22 @@
-/* Slider testimoni: kartu simetris di layar lebar, jalan otomatis, berhenti saat disorot,
-   nama keluarga selalu terbaca di bawah, dan layar <= 960px tetap susun ke bawah. */
+/* Slider testimoni (layar lebar): geser mulus 1 kartu demi 1 kartu, berhenti saat disorot,
+   kartu yang disorot melebar agar kutipan terbaca, dan nama keluarga selalu di bawah.
+   Layar <= 960px tetap susun ke bawah seperti bawaan. */
 .testi-controls { display: none; }
 
 @media (min-width: 961px) {
   .testimonials-section { max-width: 1560px; }
 
   .testimonials-section .testimonials-row {
-    --testi-gap: 1.25rem;
+    --testi-gap: 1.15rem;
     --testi-per: 3;
     --testi-peek: 48px;
     display: flex;
     align-items: stretch;
     gap: var(--testi-gap);
-    height: 460px;
+    height: 430px;
     overflow-x: auto;
     overflow-y: hidden;
     padding: 2px var(--testi-peek);
-    scroll-snap-type: x proximity;
-    scroll-padding-left: var(--testi-peek);
-    scroll-padding-right: var(--testi-peek);
     scroll-behavior: smooth;
     overscroll-behavior-x: contain;
     -webkit-overflow-scrolling: touch;
@@ -30,11 +28,6 @@
   .testimonials-section .testimonials-row::-webkit-scrollbar { display: none; }
   .testimonials-section .testimonials-row.is-dragging {
     cursor: grabbing;
-    scroll-snap-type: none;
-    scroll-behavior: auto;
-  }
-  .testimonials-section .testimonials-row.is-programmatic {
-    scroll-snap-type: none;
     scroll-behavior: auto;
   }
   .testimonials-section .testimonials-row:focus-visible {
@@ -43,19 +36,23 @@
     border-radius: 22px;
   }
 
-  /* Lebar kartu tetap & seragam agar posisi scroll selalu presisi */
+  /* Kartu normal seragam; saat disorot (:hover) melebar agar kutipan panjang terbaca */
   .testimonials-section .testi-card {
+    position: relative;
     flex: 0 0 calc((100% - (var(--testi-per) - 1) * var(--testi-gap)) / var(--testi-per)) !important;
     min-width: 0;
     height: 100%;
-    scroll-snap-align: start;
+    border-radius: 22px;
+    overflow: hidden;
     user-select: none;
     -webkit-user-select: none;
-    transition: transform 0.35s ease !important;
+    transition: flex-basis 0.5s cubic-bezier(0.22, 1, 0.36, 1), transform 0.35s ease !important;
   }
+
   .testimonials-section .testi-card:hover {
-    transform: translateY(-3px) !important;
+    flex: 0 0 420px !important;
   }
+
   .testimonials-section .testi-card img {
     -webkit-user-drag: none;
     user-drag: none;
@@ -67,24 +64,23 @@
     display: none;
   }
 
-  /* Gradien gelap di bawah agar nama keluarga & keterangan sesi selalu jelas di atas foto terang */
+  /* Kutipan terlihat rapi saat kartu di-hover */
+  .testimonials-section .testi-card:hover .testi-quote-box,
+  .testimonials-section .testi-card.is-expanded .testi-quote-box {
+    opacity: 1;
+    transform: translateY(0);
+    max-height: 240px;
+    overflow-y: auto;
+    padding-right: 0.25rem;
+  }
+
+  /* Gradien bawah agar nama keluarga & lokasi selalu kontras */
   .testimonials-section .testi-card .testi-default-shade {
     background: linear-gradient(
       to top,
-      rgba(14, 28, 21, 0.9) 0%,
-      rgba(14, 28, 21, 0.38) 38%,
-      rgba(14, 28, 21, 0) 70%
-    );
-  }
-
-  /* Saat di-hover, pakai overlay lembut agar foto tetap terlihat & kutipan terbaca */
-  .testimonials-section .testi-card:hover .testi-hover-overlay,
-  .testimonials-section .testi-card.is-expanded .testi-hover-overlay {
-    opacity: 1;
-    background: linear-gradient(
-      170deg,
-      rgba(16, 33, 24, 0.72) 0%,
-      rgba(20, 40, 30, 0.88) 100%
+      rgba(15, 30, 22, 0.9) 0%,
+      rgba(15, 30, 22, 0.36) 40%,
+      rgba(15, 30, 22, 0.04) 72%
     );
   }
 
@@ -100,6 +96,7 @@
   .testimonials-section .testi-card .testi-footer {
     position: relative;
     z-index: 4;
+    flex-shrink: 0;
   }
 
   .testimonials-section .testimonials-row.is-short {
@@ -134,10 +131,10 @@
 }
 
 @media (min-width: 961px) and (max-width: 1279px) {
-  .testimonials-section .testimonials-row { --testi-per: 2; height: 450px; }
+  .testimonials-section .testimonials-row { --testi-per: 2; height: 430px; }
 }
 @media (min-width: 1280px) {
-  .testimonials-section .testimonials-row { --testi-per: 5; --testi-peek: 72px; height: 460px; }
+  .testimonials-section .testimonials-row { --testi-per: 5; --testi-peek: 72px; height: 430px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
