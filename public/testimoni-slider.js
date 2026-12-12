@@ -1,6 +1,5 @@
-/* Slider testimoni: tombol kiri/kanan, titik posisi, jalan otomatis (berhenti saat disorot), geser dengan mouse/jari/keyboard.
-   Tidak mengubah isi atau data testimoni; menyesuaikan diri setiap kali daftar dirender ulang dari dashboard.
-   Pengaturan opsional (sebelum skrip ini dimuat): window.TESTI_SLIDER_MS = 3800 (jeda otomatis, milidetik; 0 = tanpa otomatis). */
+/* Slider testimoni: kartu aktif otomatis melebar agar teks terbaca jelas, jalan otomatis tiap 3,8 detik,
+   berhenti saat disorot, tombol jeda/kiri/kanan/titik, serta geser mouse/keyboard. */
 (function () {
   'use strict';
   var row = document.getElementById('render-testimonials');
@@ -11,7 +10,7 @@
   var autoplayOn = INTERVAL > 0 && !reduced;
 
   var controls, prevBtn, nextBtn, playBtn, dotsBox;
-  var positions = 0, per = 3, active = -1, raf = 0, settle = 0, timer = 0, dir = 1;
+  var activeCardIdx = 0, activeDotIdx = 0, raf = 0, timer = 0, dir = 1;
   var userPaused = false, hovering = false, dragging = false;
 
   var CHEV_L = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>';
@@ -38,78 +37,106 @@
   playBtn = controls.querySelector('[data-play]');
   dotsBox = controls.querySelector('.testi-dots');
 
-  function cards() { return row.querySelectorAll('.testi-card'); }
-  function gap() { return parseFloat(getComputedStyle(row).columnGap) || 0; }
-  function step() { var c = cards()[0]; return c ? c.offsetWidth + gap() : 0; }
+  function cards() { return Array.prototype.slice.call(row.querySelectorAll('.testi-card')); }
   function maxScroll() { return Math.max(0, row.scrollWidth - row.clientWidth); }
-  function posLeft(i) { return Math.min(maxScroll(), i * step()); }
+
+  function applyWideCard(idx) {
+    var list = cards();
+    if (!list.length) return;
+    activeCardIdx = Math.max(0, Math.min(list.length - 1, idx));
+    list.forEach(function (card, i) {
+      card.classList.toggle('is-active-wide', i === activeCardIdx);
+    });
+  }
+
+  function centerCardInRow(card) {
+    if (!card) return;
+    var target = card.offsetLeft - Math.max(0, (row.clientWidth - card.offsetWidth) / 2);
+    row.scrollTo({ left: Math.max(0, Math.min(maxScroll(), target)), behavior: 'smooth' });
+  }
 
   function build() {
-    var n = cards().length;
-    if (!desktop.matches) { controls.hidden = true; row.classList.remove('is-short'); positions = 0; stopTimer(); return; }
-    per = parseInt(getComputedStyle(row).getPropertyValue('--testi-per'), 10) || 3;
-    var short = n <= per;
+    var list = cards();
+    var n = list.length;
+    if (!desktop.matches) {
+      controls.hidden = true;
+      row.classList.remove('is-short');
+      list.forEach(function (c) { c.classList.remove('is-active-wide'); });
+      stopTimer();
+      return;
+    }
+
+    var short = n <= 1;
     row.classList.toggle('is-short', short);
-    positions = short ? 0 : n - per + 1;
-    controls.hidden = positions < 2;
+    controls.hidden = n < 2;
+
+    if (activeCardIdx >= n) activeCardIdx = 0;
+    applyWideCard(activeCardIdx);
+
     dotsBox.innerHTML = '';
-    for (var i = 0; i < positions; i++) {
+    for (var i = 0; i < n; i++) {
       var d = document.createElement('button');
-      d.type = 'button'; d.className = 'testi-dot'; d.setAttribute('role', 'tab');
-      d.setAttribute('aria-label', 'Posisi ' + (i + 1) + ' dari ' + positions);
+      d.type = 'button';
+      d.className = 'testi-dot';
+      d.setAttribute('role', 'tab');
+      d.setAttribute('aria-label', 'Testimoni ' + (i + 1) + ' dari ' + n);
       d.dataset.pos = String(i);
       dotsBox.appendChild(d);
     }
-    active = -1;
-    update();
-    clearTimeout(settle); settle = setTimeout(function () { active = -1; update(); }, 250);
+
+    updateControls();
     schedule();
   }
 
-  function currentIndex() {
-    if (positions < 2) return 0;
-    if (row.scrollLeft >= maxScroll() - 2) return positions - 1;
-    return Math.min(positions - 1, Math.max(0, Math.round(row.scrollLeft / (step() || 1))));
-  }
-
-  function update() {
+  function updateControls() {
     raf = 0;
-    if (positions < 2) return;
-    var p = currentIndex();
-    if (p !== active) {
-      active = p;
-      Array.prototype.forEach.call(dotsBox.children, function (d, i) {
-        var on = i === p;
-        d.classList.toggle('is-active', on);
-        d.setAttribute('aria-selected', on ? 'true' : 'false');
-      });
-    }
-    prevBtn.disabled = row.scrollLeft <= 2;
-    nextBtn.disabled = row.scrollLeft >= maxScroll() - 2;
+    var list = cards();
+    var n = list.length;
+    if (n < 2) return;
+
+    activeDotIdx = activeCardIdx;
+    Array.prototype.forEach.call(dotsBox.children, function (d, i) {
+      var on = i === activeDotIdx;
+      d.classList.toggle('is-active', on);
+      d.setAttribute('aria-selected', on ? 'true' : 'false');
+    });
+
+    prevBtn.disabled = activeCardIdx <= 0 && row.scrollLeft <= 2;
+    nextBtn.disabled = activeCardIdx >= n - 1 && row.scrollLeft >= maxScroll() - 2;
   }
 
-  function go(i, instant) {
-    i = Math.max(0, Math.min(positions - 1, i));
-    row.scrollTo({ left: posLeft(i), behavior: instant ? 'auto' : 'smooth' });
+  function goToCard(idx) {
+    var list = cards();
+    if (!list.length) return;
+    var clamped = Math.max(0, Math.min(list.length - 1, idx));
+    applyWideCard(clamped);
+    setTimeout(function () {
+      centerCardInRow(cards()[clamped]);
+      updateControls();
+    }, 60);
   }
 
-  /* ---- jalan otomatis: maju satu kartu; di ujung berbalik arah (tanpa lompatan) ---- */
   function canRun() {
-    return autoplayOn && desktop.matches && positions > 1 && !userPaused && !hovering && !dragging && !document.hidden;
+    return autoplayOn && desktop.matches && cards().length > 1 && !userPaused && !hovering && !dragging && !document.hidden;
   }
+
   function stopTimer() { clearTimeout(timer); timer = 0; }
+
   function schedule(delay) {
     stopTimer();
-    if (!autoplayOn || positions < 2) return;
+    if (!autoplayOn || cards().length < 2) return;
     timer = setTimeout(tick, delay == null ? INTERVAL : delay);
   }
+
   function tick() {
     if (!canRun()) return schedule(600);
-    var i = currentIndex();
-    if (i >= positions - 1) dir = -1; else if (i <= 0) dir = 1;
-    go(i + dir, false);
+    var n = cards().length;
+    if (activeCardIdx >= n - 1) dir = -1;
+    else if (activeCardIdx <= 0) dir = 1;
+    goToCard(activeCardIdx + dir);
     schedule();
   }
+
   function setPaused(p) {
     userPaused = p;
     if (!playBtn) return;
@@ -123,31 +150,43 @@
     var b = e.target.closest('button');
     if (!b) return;
     if (b.dataset.play) return setPaused(!userPaused);
-    if (b.dataset.pos !== undefined) go(parseInt(b.dataset.pos, 10), false);
-    else if (b.dataset.dir) go(currentIndex() + parseInt(b.dataset.dir, 10), false);
+    if (b.dataset.pos !== undefined) goToCard(parseInt(b.dataset.pos, 10));
+    else if (b.dataset.dir) goToCard(activeCardIdx + parseInt(b.dataset.dir, 10));
     schedule();
+  });
+
+  row.addEventListener('click', function (e) {
+    if (!desktop.matches) return;
+    var card = e.target.closest('.testi-card');
+    if (!card) return;
+    var idx = cards().indexOf(card);
+    if (idx !== -1) {
+      goToCard(idx);
+      schedule();
+    }
   });
 
   function hoverOn() { hovering = true; }
   function hoverOff() { hovering = false; schedule(1200); }
   [row, controls].forEach(function (el) {
-    el.addEventListener('mouseenter', hoverOn); el.addEventListener('mouseleave', hoverOff);
+    el.addEventListener('mouseenter', hoverOn);
+    el.addEventListener('mouseleave', hoverOff);
     el.addEventListener('focusin', hoverOn);
     el.addEventListener('focusout', function (e) { if (!el.contains(e.relatedTarget)) hoverOff(); });
   });
   document.addEventListener('visibilitychange', function () { if (!document.hidden) schedule(); });
 
-  row.addEventListener('scroll', function () { if (!raf) raf = requestAnimationFrame(update); }, { passive: true });
+  row.addEventListener('scroll', function () { if (!raf) raf = requestAnimationFrame(updateControls); }, { passive: true });
 
   row.addEventListener('keydown', function (e) {
-    if (!desktop.matches || positions < 2) return;
-    if (e.key === 'ArrowRight') { e.preventDefault(); go(currentIndex() + 1, false); }
-    else if (e.key === 'ArrowLeft') { e.preventDefault(); go(currentIndex() - 1, false); }
+    if (!desktop.matches || cards().length < 2) return;
+    if (e.key === 'ArrowRight') { e.preventDefault(); goToCard(activeCardIdx + 1); schedule(); }
+    else if (e.key === 'ArrowLeft') { e.preventDefault(); goToCard(activeCardIdx - 1); schedule(); }
   });
 
   var drag = null;
   row.addEventListener('pointerdown', function (e) {
-    if (e.pointerType !== 'mouse' || e.button !== 0 || !desktop.matches || positions < 2) return;
+    if (e.pointerType !== 'mouse' || e.button !== 0 || !desktop.matches || cards().length < 2) return;
     drag = { x: e.clientX, left: row.scrollLeft, moved: false, id: e.pointerId };
   });
   row.addEventListener('pointermove', function (e) {
@@ -162,8 +201,6 @@
     var moved = drag.moved; drag = null; dragging = false;
     row.classList.remove('is-dragging');
     if (moved) {
-      var s = step() || 1;
-      row.scrollTo({ left: Math.min(maxScroll(), Math.round(row.scrollLeft / s) * s) });
       row.addEventListener('click', function stop(ev) { ev.stopPropagation(); ev.preventDefault(); }, { capture: true, once: true });
       schedule();
     }
@@ -171,7 +208,7 @@
   row.addEventListener('pointerup', endDrag);
   row.addEventListener('pointercancel', endDrag);
 
-  new MutationObserver(function () { row.scrollLeft = 0; dir = 1; build(); }).observe(row, { childList: true });
+  new MutationObserver(function () { row.scrollLeft = 0; activeCardIdx = 0; dir = 1; build(); }).observe(row, { childList: true });
   var rt = 0;
   window.addEventListener('resize', function () { clearTimeout(rt); rt = setTimeout(build, 150); });
   if (desktop.addEventListener) desktop.addEventListener('change', build);
