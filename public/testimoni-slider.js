@@ -1,4 +1,4 @@
-/* Slider testimoni: infinite loop mengalir terus pelan tanpa jeda & tanpa loncat balik,
+/* Slider testimoni: infinite loop ringan tanpa membebani browser,
    berhenti saat disorot kursor / tombol jeda, tetap bisa digeser manual atau tombol kiri/kanan. */
 (function () {
   'use strict';
@@ -10,7 +10,7 @@
   var SPEED_PX_PER_SEC = typeof window.TESTI_LOOP_SPEED === 'number' ? window.TESTI_LOOP_SPEED : 26;
 
   var controls, prevBtn, nextBtn, playBtn;
-  var rafId = 0, lastTs = 0, loopWidth = 0, baseCount = 0;
+  var rafId = 0, lastTs = 0, loopWidth = 0, baseCount = 0, renderTimer = 0;
   var userPaused = false, hovering = false, dragging = false, rebuilding = false;
 
   var CHEV_L = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>';
@@ -36,6 +36,19 @@
   prevBtn = controls.querySelector('[data-dir="-1"]');
   nextBtn = controls.querySelector('[data-dir="1"]');
   playBtn = controls.querySelector('[data-play]');
+
+  var observer = new MutationObserver(function () {
+    if (rebuilding) return;
+    clearTimeout(renderTimer);
+    renderTimer = setTimeout(function () {
+      row.scrollLeft = 0;
+      setupLoop();
+    }, 120);
+  });
+
+  function observeRow() {
+    observer.observe(row, { childList: true });
+  }
 
   function realCards() {
     return Array.prototype.slice.call(row.querySelectorAll('.testi-card:not([data-testi-clone="1"])'));
@@ -87,12 +100,15 @@
         row.scrollLeft = row.scrollLeft - (safeLeft - cardRect.left) - 12;
         wrapScrollIfNeeded();
       }
-    }, 100);
+    }, 120);
   }
 
   function setupLoop() {
+    if (rebuilding) return;
     rebuilding = true;
+    observer.disconnect();
     clearClones();
+
     var list = realCards();
     baseCount = list.length;
 
@@ -101,22 +117,27 @@
       row.classList.toggle('is-short', baseCount <= 1);
       loopWidth = 0;
       rebuilding = false;
+      observeRow();
       return;
     }
 
     row.classList.remove('is-short');
     controls.hidden = false;
 
+    var frag = document.createDocumentFragment();
     for (var i = 0; i < baseCount; i++) {
       var clone = list[i].cloneNode(true);
       clone.setAttribute('data-testi-clone', '1');
       clone.setAttribute('aria-hidden', 'true');
-      row.appendChild(clone);
+      frag.appendChild(clone);
     }
+    row.appendChild(frag);
 
     loopWidth = measureLoopWidth();
     wrapScrollIfNeeded();
+
     rebuilding = false;
+    observeRow();
   }
 
   function canStream() {
@@ -125,10 +146,10 @@
 
   function stepFrame(ts) {
     if (!lastTs) lastTs = ts;
-    var dt = Math.min(0.1, (ts - lastTs) / 1000);
+    var dt = Math.min(0.05, (ts - lastTs) / 1000);
     lastTs = ts;
 
-    if (canStream()) {
+    if (canStream() && !rebuilding) {
       row.scrollLeft += SPEED_PX_PER_SEC * dt;
       wrapScrollIfNeeded();
     }
@@ -180,10 +201,6 @@
   document.addEventListener('visibilitychange', function () {
     lastTs = 0;
   });
-
-  row.addEventListener('scroll', function () {
-    if (!rebuilding && !dragging) wrapScrollIfNeeded();
-  }, { passive: true });
 
   row.addEventListener('keydown', function (e) {
     if (!desktop.matches || loopWidth <= 0) return;
@@ -239,13 +256,6 @@
   row.addEventListener('pointerup', endDrag);
   row.addEventListener('pointercancel', endDrag);
 
-  var observer = new MutationObserver(function () {
-    if (rebuilding) return;
-    row.scrollLeft = 0;
-    setupLoop();
-  });
-  observer.observe(row, { childList: true });
-
   var rt = 0;
   window.addEventListener('resize', function () {
     clearTimeout(rt);
@@ -268,4 +278,5 @@
 
   setupLoop();
   startStream();
+  observeRow();
 })();
