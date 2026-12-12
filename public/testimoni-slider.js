@@ -1,5 +1,5 @@
-/* Slider testimoni: tombol kiri/kanan, titik posisi, jalan otomatis tiap 3,8 detik
-   (berhenti saat disorot / tombol jeda / tab tersembunyi), berbalik di ujung, geser mouse/keyboard. */
+/* Slider testimoni: geser mulus 1 kartu demi 1 kartu dari kiri ke kanan (dan balik di ujung),
+   berhenti saat disorot / tombol jeda, tombol kiri/kanan/titik, serta geser mouse/keyboard. */
 (function () {
   'use strict';
   var row = document.getElementById('render-testimonials');
@@ -43,7 +43,7 @@
   function cards() { return row.querySelectorAll('.testi-card'); }
   function gap() {
     var cs = getComputedStyle(row);
-    return parseFloat(cs.columnGap || cs.gap) || 20;
+    return parseFloat(cs.columnGap || cs.gap) || 18.4;
   }
   function step() {
     var c = cards()[0];
@@ -59,16 +59,6 @@
     if (i >= positions - 1) return maxScroll();
     var s = step();
     return s > 0 ? Math.min(maxScroll(), Math.round(i * s)) : 0;
-  }
-
-  function syncDotsAndButtons(idx) {
-    Array.prototype.forEach.call(dotsBox.children, function (d, i) {
-      var on = i === idx;
-      d.classList.toggle('is-active', on);
-      d.setAttribute('aria-selected', on ? 'true' : 'false');
-    });
-    prevBtn.disabled = idx <= 0 && row.scrollLeft <= 2;
-    nextBtn.disabled = idx >= positions - 1 && row.scrollLeft >= maxScroll() - 2;
   }
 
   function build() {
@@ -113,7 +103,7 @@
     if (positions < 2) return 0;
     var maxS = maxScroll();
     if (maxS <= 2) return 0;
-    if (row.scrollLeft >= maxS - 3) return positions - 1;
+    if (row.scrollLeft >= maxS - 4) return positions - 1;
     var s = step() || 1;
     return Math.min(positions - 1, Math.max(0, Math.round(row.scrollLeft / s)));
   }
@@ -122,23 +112,24 @@
     raf = 0;
     if (positions < 2) return;
     var p = currentIndex();
-    if (p !== active) active = p;
-    syncDotsAndButtons(p);
+    if (p !== active) {
+      active = p;
+      Array.prototype.forEach.call(dotsBox.children, function (d, i) {
+        var on = i === p;
+        d.classList.toggle('is-active', on);
+        d.setAttribute('aria-selected', on ? 'true' : 'false');
+      });
+    }
+    prevBtn.disabled = row.scrollLeft <= 2;
+    nextBtn.disabled = row.scrollLeft >= maxScroll() - 2;
   }
 
   function go(i) {
     if (positions < 2) return;
     var targetIdx = Math.max(0, Math.min(positions - 1, i));
-    var targetLeft = posLeft(targetIdx);
-
-    row.classList.add('is-programmatic');
-    row.scrollLeft = targetLeft;
-    active = targetIdx;
-    syncDotsAndButtons(targetIdx);
-
-    requestAnimationFrame(function () {
-      row.scrollLeft = targetLeft;
-      row.classList.remove('is-programmatic');
+    row.scrollTo({
+      left: posLeft(targetIdx),
+      behavior: reduced ? 'auto' : 'smooth'
     });
   }
 
@@ -249,8 +240,10 @@
     row.classList.remove('is-dragging');
     if (moved) {
       var s = step() || 1;
-      row.scrollLeft = Math.min(maxScroll(), Math.round(row.scrollLeft / s) * s);
-      update();
+      row.scrollTo({
+        left: Math.min(maxScroll(), Math.round(row.scrollLeft / s) * s),
+        behavior: reduced ? 'auto' : 'smooth'
+      });
       row.addEventListener('click', function stop(ev) {
         ev.stopPropagation();
         ev.preventDefault();
