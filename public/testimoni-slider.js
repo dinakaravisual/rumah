@@ -12,7 +12,7 @@
 
   var controls, prevBtn, nextBtn, playBtn, dotsBox;
   var positions = 0, per = 3, active = -1, raf = 0, settle = 0, timer = 0, dir = 1;
-  var userPaused = false, inView = true, hovering = false, dragging = false;
+  var userPaused = false, hovering = false, dragging = false;
 
   var CHEV_L = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>';
   var CHEV_R = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg>';
@@ -50,7 +50,7 @@
     per = parseInt(getComputedStyle(row).getPropertyValue('--testi-per'), 10) || 3;
     var short = n <= per;
     row.classList.toggle('is-short', short);
-    positions = short ? 0 : n - per + 1;          // bergeser satu kartu per langkah
+    positions = short ? 0 : n - per + 1;
     controls.hidden = positions < 2;
     dotsBox.innerHTML = '';
     for (var i = 0; i < positions; i++) {
@@ -62,7 +62,7 @@
     }
     active = -1;
     update();
-    clearTimeout(settle); settle = setTimeout(function () { active = -1; update(); }, 250);   // ukur ulang setelah tata letak selesai
+    clearTimeout(settle); settle = setTimeout(function () { active = -1; update(); }, 250);
     schedule();
   }
 
@@ -88,13 +88,15 @@
     nextBtn.disabled = row.scrollLeft >= maxScroll() - 2;
   }
 
-  function go(i) {
+  function go(i, instant) {
     i = Math.max(0, Math.min(positions - 1, i));
-    row.scrollTo({ left: posLeft(i) });
+    row.scrollTo({ left: posLeft(i), behavior: instant ? 'auto' : 'smooth' });
   }
 
   /* ---- jalan otomatis: maju satu kartu; di ujung berbalik arah (tanpa lompatan) ---- */
-  function canRun() { return autoplayOn && desktop.matches && positions > 1 && !userPaused && inView && !hovering && !dragging && !document.hidden; }
+  function canRun() {
+    return autoplayOn && desktop.matches && positions > 1 && !userPaused && !hovering && !dragging && !document.hidden;
+  }
   function stopTimer() { clearTimeout(timer); timer = 0; }
   function schedule(delay) {
     stopTimer();
@@ -105,7 +107,7 @@
     if (!canRun()) return schedule(600);
     var i = currentIndex();
     if (i >= positions - 1) dir = -1; else if (i <= 0) dir = 1;
-    go(i + dir);
+    go(i + dir, false);
     schedule();
   }
   function setPaused(p) {
@@ -121,12 +123,11 @@
     var b = e.target.closest('button');
     if (!b) return;
     if (b.dataset.play) return setPaused(!userPaused);
-    if (b.dataset.pos !== undefined) go(parseInt(b.dataset.pos, 10));
-    else if (b.dataset.dir) go(currentIndex() + parseInt(b.dataset.dir, 10));
-    schedule();                                   // mulai hitung ulang jeda setelah interaksi manual
+    if (b.dataset.pos !== undefined) go(parseInt(b.dataset.pos, 10), false);
+    else if (b.dataset.dir) go(currentIndex() + parseInt(b.dataset.dir, 10), false);
+    schedule();
   });
 
-  // Berhenti selama pointer berada di atas kartu/kontrol atau fokus ada di dalamnya; lanjut setelah pointer pergi.
   function hoverOn() { hovering = true; }
   function hoverOff() { hovering = false; schedule(1200); }
   [row, controls].forEach(function (el) {
@@ -135,19 +136,15 @@
     el.addEventListener('focusout', function (e) { if (!el.contains(e.relatedTarget)) hoverOff(); });
   });
   document.addEventListener('visibilitychange', function () { if (!document.hidden) schedule(); });
-  if ('IntersectionObserver' in window) {
-    new IntersectionObserver(function (es) { inView = es[0].isIntersecting; if (inView) schedule(); }, { threshold: 0.25 }).observe(row);
-  }
 
   row.addEventListener('scroll', function () { if (!raf) raf = requestAnimationFrame(update); }, { passive: true });
 
   row.addEventListener('keydown', function (e) {
     if (!desktop.matches || positions < 2) return;
-    if (e.key === 'ArrowRight') { e.preventDefault(); go(currentIndex() + 1); }
-    else if (e.key === 'ArrowLeft') { e.preventDefault(); go(currentIndex() - 1); }
+    if (e.key === 'ArrowRight') { e.preventDefault(); go(currentIndex() + 1, false); }
+    else if (e.key === 'ArrowLeft') { e.preventDefault(); go(currentIndex() - 1, false); }
   });
 
-  // Geser dengan mouse (sentuh/trackpad sudah bisa digeser bawaan browser).
   var drag = null;
   row.addEventListener('pointerdown', function (e) {
     if (e.pointerType !== 'mouse' || e.button !== 0 || !desktop.matches || positions < 2) return;
@@ -164,7 +161,7 @@
     if (!drag || (e && e.pointerId !== drag.id)) return;
     var moved = drag.moved; drag = null; dragging = false;
     row.classList.remove('is-dragging');
-    if (moved) {                                  // rapatkan ke kartu terdekat
+    if (moved) {
       var s = step() || 1;
       row.scrollTo({ left: Math.min(maxScroll(), Math.round(row.scrollLeft / s) * s) });
       row.addEventListener('click', function stop(ev) { ev.stopPropagation(); ev.preventDefault(); }, { capture: true, once: true });
@@ -174,7 +171,6 @@
   row.addEventListener('pointerup', endDrag);
   row.addEventListener('pointercancel', endDrag);
 
-  // Render ulang daftar (dashboard) atau perubahan ukuran layar -> sesuaikan.
   new MutationObserver(function () { row.scrollLeft = 0; dir = 1; build(); }).observe(row, { childList: true });
   var rt = 0;
   window.addEventListener('resize', function () { clearTimeout(rt); rt = setTimeout(build, 150); });
