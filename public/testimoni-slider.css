@@ -1,6 +1,5 @@
-/* Slider testimoni (layar lebar): geser mulus 1 kartu demi 1 kartu, berhenti saat disorot,
-   kartu yang disorot melebar rapi tanpa terpotong di tepi kanan, dan nama keluarga selalu di bawah.
-   Layar <= 960px tetap susun ke bawah seperti bawaan. */
+/* Slider testimoni: mengalir terus tanpa jeda & tanpa loncat balik di layar lebar,
+   efek gradasi tepi & bawah tetap ada, kartu di-hover melebar rapi, HP (<= 960px) tetap susun ke bawah. */
 .testi-controls { display: none; }
 
 @media (min-width: 961px) {
@@ -9,7 +8,7 @@
   .testimonials-section .testimonials-row {
     --testi-gap: 1.15rem;
     --testi-per: 3;
-    --testi-peek: 48px;
+    --testi-peek: 64px;
     display: flex;
     align-items: stretch;
     gap: var(--testi-gap);
@@ -17,7 +16,7 @@
     overflow-x: auto;
     overflow-y: hidden;
     padding: 2px calc(var(--testi-peek) + 12px);
-    scroll-behavior: smooth;
+    scroll-behavior: auto;
     overscroll-behavior-x: contain;
     -webkit-overflow-scrolling: touch;
     scrollbar-width: none;
@@ -28,7 +27,6 @@
   .testimonials-section .testimonials-row::-webkit-scrollbar { display: none; }
   .testimonials-section .testimonials-row.is-dragging {
     cursor: grabbing;
-    scroll-behavior: auto;
   }
   .testimonials-section .testimonials-row:focus-visible {
     outline: 2px solid var(--forest-700);
@@ -75,7 +73,7 @@
     word-break: break-word;
   }
 
-  /* Gradien bawah agar nama keluarga & lokasi selalu kontras */
+  /* Gradien gelap di bawah agar nama keluarga & lokasi selalu kontras */
   .testimonials-section .testi-card .testi-default-shade {
     background: linear-gradient(
       to top,
@@ -122,13 +120,7 @@
   .testi-btn svg { width: 20px; height: 20px; }
   .testi-play { width: 38px; height: 38px; margin-left: 0.4rem; }
   .testi-play svg { width: 16px; height: 16px; }
-  .testi-dots { display: flex; align-items: center; gap: 0.55rem; }
-  .testi-dot {
-    width: 9px; height: 9px; padding: 0; border: 0; border-radius: 999px; background: rgba(38, 70, 54, 0.25);
-    cursor: pointer; transition: width 0.3s ease, background 0.3s ease;
-  }
-  .testi-dot:hover { background: rgba(38, 70, 54, 0.5); }
-  .testi-dot.is-active { width: 28px; background: var(--forest-800); }
+  .testi-dots { display: none; }
 }
 
 @media (min-width: 961px) and (max-width: 1279px) {
@@ -140,5 +132,5 @@
 
 @media (prefers-reduced-motion: reduce) {
   .testimonials-section .testimonials-row { scroll-behavior: auto; }
-  .testi-btn, .testi-dot { transition: none; }
+  .testi-btn { transition: none; }
 }
