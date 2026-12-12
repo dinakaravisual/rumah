@@ -1,5 +1,6 @@
 /* Slider testimoni: mengalir terus tanpa jeda & tanpa loncat balik di layar lebar,
-   efek gradasi tepi & bawah tetap ada, kartu di-hover melebar rapi, HP (<= 960px) tetap susun ke bawah. */
+   efek gradasi tepi & bawah tetap ada, avatar bulat disembunyikan,
+   kartu di-hover melebar rapi, dan HP (<= 960px) tetap susun ke bawah. */
 .testi-controls { display: none; }
 
 @media (min-width: 961px) {
@@ -55,6 +56,14 @@
     -webkit-user-drag: none;
     user-drag: none;
     pointer-events: none;
+  }
+
+  /* Sembunyikan foto avatar bulat kecil di kartu testimoni */
+  .testimonials-section .testi-card .testi-avatar,
+  .testimonials-section .testi-card img[class*="avatar"],
+  .testimonials-section .testi-card .testi-inner > img:first-child,
+  .testimonials-section .testi-card .testi-inner > div:first-child img {
+    display: none !important;
   }
 
   /* Sembunyikan kotak kutipan saat tidak di-hover agar tidak mendorong nama keluarga keluar */
