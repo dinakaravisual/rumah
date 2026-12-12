@@ -1,8 +1,38 @@
-/* Slider testimoni:
-   - HP (<= 960px): tetap susun ke bawah & foto avatar bulat disembunyikan.
+/* Slider testimoni & animasi fade-in tampilan halaman:
+   - Animasi fade-in muncul mulus saat halaman dimuat & saat di-scroll (PC & HP).
+   - HP (<= 960px): testimoni tetap susun ke bawah & foto avatar bulat disembunyikan.
    - Layar lebar (>= 961px): infinite loop mengalir terus tanpa jeda & tanpa loncat balik,
      efek gradasi tepi & bawah tetap ada, kartu di-hover melebar rapi. */
 .testi-controls { display: none; }
+
+/* Animasi fade-in seluruh bagian halaman */
+@keyframes dinaPageFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+body {
+  animation: dinaPageFadeIn 0.65s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.dina-reveal {
+  opacity: 0;
+  transform: translateY(22px);
+  transition: opacity 0.7s cubic-bezier(0.22, 1, 0.36, 1),
+              transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: opacity, transform;
+}
+
+.dina-reveal.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
 
 /* Sembunyikan foto avatar bulat kecil di semua ukuran layar (termasuk HP) */
 .testimonials-section .testi-card .testi-avatar,
@@ -141,6 +171,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  body { animation: none; }
+  .dina-reveal { opacity: 1; transform: none; transition: none; }
   .testimonials-section .testimonials-row { scroll-behavior: auto; }
   .testi-btn { transition: none; }
 }
