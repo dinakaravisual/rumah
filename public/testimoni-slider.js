@@ -1,12 +1,51 @@
-/* Slider testimoni: infinite loop ringan tanpa membebani browser,
-   berhenti saat disorot kursor / tombol jeda, tetap bisa digeser manual atau tombol kiri/kanan. */
+/* Slider testimoni infinite loop + animasi fade-in muncul mulus untuk seluruh bagian halaman. */
 (function () {
   'use strict';
+
+  var reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /* 1. Animasi fade-in bertahap saat setiap bagian halaman masuk ke layar */
+  function initPageFadeIn() {
+    if (reduced) return;
+
+    var targets = document.querySelectorAll('header, main > section, section, footer');
+    if (!targets.length) return;
+
+    if (!('IntersectionObserver' in window)) return;
+
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('is-visible');
+          io.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.08, rootMargin: '0px 0px -30px 0px' });
+
+    targets.forEach(function (el, idx) {
+      if (el.closest('[role="dialog"]') || el.hidden) return;
+      el.classList.add('dina-reveal');
+      if (idx < 2) {
+        requestAnimationFrame(function () {
+          el.classList.add('is-visible');
+        });
+      } else {
+        io.observe(el);
+      }
+    });
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initPageFadeIn);
+  } else {
+    initPageFadeIn();
+  }
+
+  /* 2. Slider testimoni infinite loop */
   var row = document.getElementById('render-testimonials');
   if (!row) return;
 
   var desktop = window.matchMedia('(min-width: 961px)');
-  var reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   var SPEED_PX_PER_SEC = typeof window.TESTI_LOOP_SPEED === 'number' ? window.TESTI_LOOP_SPEED : 26;
 
   var controls, prevBtn, nextBtn, playBtn;
