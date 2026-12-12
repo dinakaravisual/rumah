@@ -1,5 +1,5 @@
 /* Slider testimoni (layar lebar): geser mulus 1 kartu demi 1 kartu, berhenti saat disorot,
-   kartu yang disorot melebar agar kutipan terbaca, dan nama keluarga selalu di bawah.
+   kartu yang disorot melebar rapi tanpa terpotong di tepi kanan, dan nama keluarga selalu di bawah.
    Layar <= 960px tetap susun ke bawah seperti bawaan. */
 .testi-controls { display: none; }
 
@@ -16,7 +16,7 @@
     height: 430px;
     overflow-x: auto;
     overflow-y: hidden;
-    padding: 2px var(--testi-peek);
+    padding: 2px calc(var(--testi-peek) + 12px);
     scroll-behavior: smooth;
     overscroll-behavior-x: contain;
     -webkit-overflow-scrolling: touch;
@@ -36,7 +36,7 @@
     border-radius: 22px;
   }
 
-  /* Kartu normal seragam; saat disorot (:hover) melebar agar kutipan panjang terbaca */
+  /* Kartu normal seragam; saat disorot (:hover) melebar dengan batas aman agar tidak terpotong */
   .testimonials-section .testi-card {
     position: relative;
     flex: 0 0 calc((100% - (var(--testi-per) - 1) * var(--testi-gap)) / var(--testi-per)) !important;
@@ -46,11 +46,11 @@
     overflow: hidden;
     user-select: none;
     -webkit-user-select: none;
-    transition: flex-basis 0.5s cubic-bezier(0.22, 1, 0.36, 1), transform 0.35s ease !important;
+    transition: flex-basis 0.45s cubic-bezier(0.22, 1, 0.36, 1), transform 0.35s ease !important;
   }
 
   .testimonials-section .testi-card:hover {
-    flex: 0 0 420px !important;
+    flex: 0 0 min(410px, calc(100% - 96px)) !important;
   }
 
   .testimonials-section .testi-card img {
@@ -64,14 +64,15 @@
     display: none;
   }
 
-  /* Kutipan terlihat rapi saat kartu di-hover */
+  /* Kutipan terlihat rapi & aman dari tepi kanan saat kartu di-hover */
   .testimonials-section .testi-card:hover .testi-quote-box,
   .testimonials-section .testi-card.is-expanded .testi-quote-box {
     opacity: 1;
     transform: translateY(0);
-    max-height: 240px;
+    max-height: 235px;
     overflow-y: auto;
-    padding-right: 0.25rem;
+    padding-right: 0.5rem;
+    word-break: break-word;
   }
 
   /* Gradien bawah agar nama keluarga & lokasi selalu kontras */
@@ -134,7 +135,7 @@
   .testimonials-section .testimonials-row { --testi-per: 2; height: 430px; }
 }
 @media (min-width: 1280px) {
-  .testimonials-section .testimonials-row { --testi-per: 5; --testi-peek: 72px; height: 430px; }
+  .testimonials-section .testimonials-row { --testi-per: 5; --testi-peek: 64px; height: 430px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
