@@ -1,31 +1,38 @@
-/* Slider testimoni infinite loop + animasi fade-in muncul mulus untuk seluruh bagian halaman. */
+/* Slider testimoni infinite loop + animasi fade-in (kompatibel Chrome, Edge, Firefox, Safari). */
 (function () {
   'use strict';
 
-  var reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
   /* 1. Animasi fade-in bertahap saat setiap bagian halaman masuk ke layar */
-  function initPageFadeIn() {
-    if (reduced) return;
+  function revealVisibleElements() {
+    var nodes = document.querySelectorAll('.dina-reveal:not(.is-visible)');
+    var vh = window.innerHeight || document.documentElement.clientHeight || 800;
+    nodes.forEach(function (el) {
+      var rect = el.getBoundingClientRect();
+      if (rect.top < vh - 20) {
+        el.classList.add('is-visible');
+      }
+    });
+  }
 
+  function initPageFadeIn() {
     var targets = document.querySelectorAll('header, main > section, section, footer');
     if (!targets.length) return;
 
-    if (!('IntersectionObserver' in window)) return;
-
-    var io = new IntersectionObserver(function (entries) {
-      entries.forEach(function (entry) {
-        if (entry.isIntersecting) {
-          entry.target.classList.add('is-visible');
-          io.unobserve(entry.target);
-        }
-      });
-    }, { threshold: 0.08, rootMargin: '0px 0px -30px 0px' });
+    var io = ('IntersectionObserver' in window)
+      ? new IntersectionObserver(function (entries) {
+          entries.forEach(function (entry) {
+            if (entry.isIntersecting) {
+              entry.target.classList.add('is-visible');
+              io.unobserve(entry.target);
+            }
+          });
+        }, { threshold: 0.05, rootMargin: '0px 0px -10px 0px' })
+      : null;
 
     targets.forEach(function (el, idx) {
-      if (el.closest('[role="dialog"]') || el.hidden) return;
+      if (el.closest('[role="dialog"]') || el.hidden || el.classList.contains('dina-reveal')) return;
       el.classList.add('dina-reveal');
-      if (idx < 2) {
+      if (idx < 2 || !io) {
         requestAnimationFrame(function () {
           el.classList.add('is-visible');
         });
@@ -33,23 +40,29 @@
         io.observe(el);
       }
     });
+
+    revealVisibleElements();
+    setTimeout(revealVisibleElements, 400);
+    setTimeout(revealVisibleElements, 1200);
   }
 
+  window.addEventListener('scroll', revealVisibleElements, { passive: true });
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', initPageFadeIn);
   } else {
     initPageFadeIn();
   }
 
-  /* 2. Slider testimoni infinite loop */
+  /* 2. Slider testimoni infinite loop dengan sub-pixel accumulator untuk Chrome & Edge */
   var row = document.getElementById('render-testimonials');
   if (!row) return;
 
   var desktop = window.matchMedia('(min-width: 961px)');
-  var SPEED_PX_PER_SEC = typeof window.TESTI_LOOP_SPEED === 'number' ? window.TESTI_LOOP_SPEED : 26;
+  var SPEED_PX_PER_SEC = typeof window.TESTI_LOOP_SPEED === 'number' ? window.TESTI_LOOP_SPEED : 30;
 
   var controls, prevBtn, nextBtn, playBtn;
   var rafId = 0, lastTs = 0, loopWidth = 0, baseCount = 0, renderTimer = 0;
+  var scrollAcc = 0;
   var userPaused = false, hovering = false, dragging = false, rebuilding = false;
 
   var CHEV_L = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>';
@@ -80,8 +93,10 @@
     if (rebuilding) return;
     clearTimeout(renderTimer);
     renderTimer = setTimeout(function () {
+      scrollAcc = 0;
       row.scrollLeft = 0;
       setupLoop();
+      initPageFadeIn();
     }, 120);
   });
 
@@ -115,13 +130,13 @@
     return sum;
   }
 
-  function wrapScrollIfNeeded() {
-    if (loopWidth <= 0) return;
-    if (row.scrollLeft >= loopWidth) {
-      row.scrollLeft -= loopWidth;
-    } else if (row.scrollLeft < 0) {
-      row.scrollLeft += loopWidth;
+  function applyScrollPos(val) {
+    scrollAcc = val;
+    if (loopWidth > 0) {
+      while (scrollAcc >= loopWidth) scrollAcc -= loopWidth;
+      while (scrollAcc < 0) scrollAcc += loopWidth;
     }
+    row.scrollLeft = Math.round(scrollAcc);
   }
 
   function ensureHoveredCardVisible(card) {
@@ -133,11 +148,9 @@
       var safeLeft = rowRect.left + 76;
 
       if (cardRect.right > safeRight) {
-        row.scrollLeft = row.scrollLeft + (cardRect.right - safeRight) + 12;
-        wrapScrollIfNeeded();
+        applyScrollPos(scrollAcc + (cardRect.right - safeRight) + 12);
       } else if (cardRect.left < safeLeft) {
-        row.scrollLeft = row.scrollLeft - (safeLeft - cardRect.left) - 12;
-        wrapScrollIfNeeded();
+        applyScrollPos(scrollAcc - (safeLeft - cardRect.left) - 12);
       }
     }, 120);
   }
@@ -155,6 +168,7 @@
       controls.hidden = true;
       row.classList.toggle('is-short', baseCount <= 1);
       loopWidth = 0;
+      scrollAcc = 0;
       rebuilding = false;
       observeRow();
       return;
@@ -173,14 +187,14 @@
     row.appendChild(frag);
 
     loopWidth = measureLoopWidth();
-    wrapScrollIfNeeded();
+    applyScrollPos(row.scrollLeft);
 
     rebuilding = false;
     observeRow();
   }
 
   function canStream() {
-    return !reduced && SPEED_PX_PER_SEC > 0 && desktop.matches && loopWidth > 0 && !userPaused && !hovering && !dragging && !document.hidden;
+    return SPEED_PX_PER_SEC > 0 && desktop.matches && loopWidth > 0 && !userPaused && !hovering && !dragging && !document.hidden;
   }
 
   function stepFrame(ts) {
@@ -188,9 +202,12 @@
     var dt = Math.min(0.05, (ts - lastTs) / 1000);
     lastTs = ts;
 
+    if (loopWidth <= 0 && desktop.matches && realCards().length >= 2 && !rebuilding) {
+      setupLoop();
+    }
+
     if (canStream() && !rebuilding) {
-      row.scrollLeft += SPEED_PX_PER_SEC * dt;
-      wrapScrollIfNeeded();
+      applyScrollPos(scrollAcc + SPEED_PX_PER_SEC * dt);
     }
 
     rafId = requestAnimationFrame(stepFrame);
@@ -208,6 +225,7 @@
     playBtn.innerHTML = p ? ICON_PLAY : ICON_PAUSE;
     playBtn.setAttribute('aria-label', p ? 'Jalankan geser otomatis' : 'Jeda geser otomatis');
     row.setAttribute('aria-live', p ? 'polite' : 'off');
+    if (!p) lastTs = 0;
   }
 
   controls.addEventListener('click', function (e) {
@@ -218,8 +236,7 @@
       var dir = parseInt(b.dataset.dir, 10) || 1;
       var first = realCards()[0];
       var cardStep = first ? ((first.getBoundingClientRect().width || first.offsetWidth) + gapPx()) : 260;
-      row.scrollLeft += dir * cardStep;
-      wrapScrollIfNeeded();
+      applyScrollPos(scrollAcc + dir * cardStep);
     }
   });
 
@@ -247,19 +264,17 @@
     var cardStep = first ? ((first.getBoundingClientRect().width || first.offsetWidth) + gapPx()) : 260;
     if (e.key === 'ArrowRight') {
       e.preventDefault();
-      row.scrollLeft += cardStep;
-      wrapScrollIfNeeded();
+      applyScrollPos(scrollAcc + cardStep);
     } else if (e.key === 'ArrowLeft') {
       e.preventDefault();
-      row.scrollLeft -= cardStep;
-      wrapScrollIfNeeded();
+      applyScrollPos(scrollAcc - cardStep);
     }
   });
 
   var drag = null;
   row.addEventListener('pointerdown', function (e) {
     if (e.pointerType !== 'mouse' || e.button !== 0 || !desktop.matches || loopWidth <= 0) return;
-    drag = { x: e.clientX, left: row.scrollLeft, moved: false, id: e.pointerId };
+    drag = { x: e.clientX, left: scrollAcc, moved: false, id: e.pointerId };
   });
 
   row.addEventListener('pointermove', function (e) {
@@ -272,8 +287,7 @@
       row.classList.add('is-dragging');
       try { row.setPointerCapture(e.pointerId); } catch (x) {}
     }
-    row.scrollLeft = drag.left - dx;
-    wrapScrollIfNeeded();
+    applyScrollPos(drag.left - dx);
   });
 
   function endDrag(e) {
@@ -283,7 +297,6 @@
     dragging = false;
     lastTs = 0;
     row.classList.remove('is-dragging');
-    wrapScrollIfNeeded();
     if (moved) {
       row.addEventListener('click', function stop(ev) {
         ev.stopPropagation();
@@ -305,6 +318,7 @@
 
   if (desktop.addEventListener) {
     desktop.addEventListener('change', function () {
+      scrollAcc = 0;
       row.scrollLeft = 0;
       setupLoop();
     });
@@ -313,6 +327,7 @@
   window.addEventListener('load', function () {
     setupLoop();
     startStream();
+    initPageFadeIn();
   });
 
   setupLoop();
