@@ -1,62 +1,106 @@
-/* Slider testimoni (layar lebar): kartu sama besar dan simetris, jalan otomatis, kartu tetangga mengintip dan memudar di tepi.
-   Layar <= 960px tidak diubah (tetap tampilan susun ke bawah yang sudah ada). */
+/* Slider testimoni (layar lebar): kartu aktif/disorot otomatis melebar agar teks terbaca jelas,
+   jalan otomatis tiap 3,8 detik, berhenti saat disorot, dan tetap rapi di HP (<= 960px). */
 .testi-controls { display: none; }
 
 @media (min-width: 961px) {
   .testimonials-section { max-width: 1560px; }
 
   .testimonials-section .testimonials-row {
-    --testi-gap: 1.25rem;
-    --testi-per: 3;                         /* jumlah kartu penuh yang terlihat sekaligus */
-    --testi-peek: 48px;                     /* lebar area "mengintip" di kiri dan kanan */
-    display: flex; gap: var(--testi-gap); height: 480px;
-    overflow-x: auto; overflow-y: hidden; padding: 2px var(--testi-peek);
-    scroll-snap-type: x mandatory; scroll-padding-left: var(--testi-peek); scroll-padding-right: var(--testi-peek); scroll-behavior: smooth;
-    overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch;
-    scrollbar-width: none; cursor: grab;
-    /* tepi kiri/kanan memudar: kartu yang belum penuh terlihat mengintip lalu hilang halus */
+    --testi-gap: 1.15rem;
+    --testi-peek: 44px;
+    display: flex;
+    align-items: stretch;
+    gap: var(--testi-gap);
+    height: 450px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    padding: 2px var(--testi-peek);
+    scroll-behavior: smooth;
+    overscroll-behavior-x: contain;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    cursor: grab;
     -webkit-mask-image: linear-gradient(to right, transparent 0, #000 var(--testi-peek), #000 calc(100% - var(--testi-peek)), transparent 100%);
             mask-image: linear-gradient(to right, transparent 0, #000 var(--testi-peek), #000 calc(100% - var(--testi-peek)), transparent 100%);
   }
   .testimonials-section .testimonials-row::-webkit-scrollbar { display: none; }
-  .testimonials-section .testimonials-row.is-dragging { cursor: grabbing; scroll-snap-type: none; scroll-behavior: auto; }
+  .testimonials-section .testimonials-row.is-dragging { cursor: grabbing; scroll-behavior: auto; }
   .testimonials-section .testimonials-row:focus-visible { outline: 2px solid var(--forest-700); outline-offset: -2px; border-radius: 22px; }
 
-  /* Lebar kartu SAMA dan tetap, termasuk saat disorot (tidak melebar dan tidak menyempitkan kartu lain). */
+  /* Kartu biasa agak ringkas; kartu yang aktif/disorot otomatis melebar agar kutipan & nama jelas */
   .testimonials-section .testi-card {
-    flex: 0 0 calc((100% - (var(--testi-per) - 1) * var(--testi-gap)) / var(--testi-per)) !important;
-    scroll-snap-align: start; user-select: none; -webkit-user-select: none;
-    transition: transform 0.4s ease !important;
-  }
-  .testimonials-section .testi-card img { -webkit-user-drag: none; user-drag: none; pointer-events: none; }
-
-  /* Sembunyikan ruang kutipan saat kartu tertutup agar tidak mendorong nama keluarga ke bawah */
-  .testimonials-section .testi-card:not(:hover):not(.is-expanded) .testi-quote-box {
-    display: none;
-  }
-
-  /* Pastikan nama keluarga selalu berada di bawah kartu dan kontras terbaca */
-  .testimonials-section .testi-card .testi-inner {
+    position: relative;
+    flex: 0 0 210px !important;
+    min-width: 210px;
     height: 100%;
-    justify-content: space-between;
+    border-radius: 22px;
+    overflow: hidden;
+    user-select: none;
+    -webkit-user-select: none;
+    transition: flex-basis 0.55s cubic-bezier(0.22, 1, 0.36, 1), min-width 0.55s cubic-bezier(0.22, 1, 0.36, 1), transform 0.4s ease !important;
   }
+
+  .testimonials-section .testi-card.is-active-wide,
+  .testimonials-section .testi-card:hover {
+    flex: 0 0 430px !important;
+    min-width: 430px;
+  }
+
+  .testimonials-section .testi-card img {
+    -webkit-user-drag: none;
+    user-drag: none;
+    pointer-events: none;
+  }
+
+  /* Overlay gelap agar teks kutipan, nama keluarga, dan sesi selalu kontras */
   .testimonials-section .testi-card .testi-default-shade {
     background: linear-gradient(
       to top,
-      rgba(15, 30, 22, 0.86) 0%,
-      rgba(15, 30, 22, 0.35) 38%,
-      rgba(15, 30, 22, 0) 70%
+      rgba(15, 30, 22, 0.88) 0%,
+      rgba(15, 30, 22, 0.32) 45%,
+      rgba(15, 30, 22, 0.08) 100%
     );
   }
-  .testimonials-section .testi-card .testi-footer {
-    position: relative;
-    z-index: 3;
+
+  .testimonials-section .testi-card.is-active-wide .testi-hover-overlay,
+  .testimonials-section .testi-card:hover .testi-hover-overlay {
+    opacity: 1;
   }
 
-  /* Sedikit kartu saja: tidak perlu digeser, tetap simetris di tengah, tanpa pemudaran. */
+  /* Tampilkan kutipan otomatis pada kartu yang sedang melebar (aktif/disorot) */
+  .testimonials-section .testi-card.is-active-wide .testi-quote-box,
+  .testimonials-section .testi-card:hover .testi-quote-box {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  /* Pada kartu yang belum melebar, sembunyikan kotak kutipan agar nama keluarga tetap di bawah */
+  .testimonials-section .testi-card:not(.is-active-wide):not(:hover) .testi-quote-box {
+    display: none;
+  }
+
+  .testimonials-section .testi-card .testi-inner {
+    position: relative;
+    z-index: 3;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 1.35rem;
+  }
+
+  .testimonials-section .testi-card .testi-footer {
+    position: relative;
+    z-index: 4;
+  }
+
   .testimonials-section .testimonials-row.is-short {
-    justify-content: center; overflow-x: hidden; cursor: default; padding: 2px 0;
-    -webkit-mask-image: none; mask-image: none;
+    justify-content: center;
+    overflow-x: hidden;
+    cursor: default;
+    padding: 2px 0;
+    -webkit-mask-image: none;
+    mask-image: none;
   }
 
   .testi-controls { display: flex; align-items: center; justify-content: center; gap: 1.1rem; margin-top: 1.6rem; }
@@ -79,15 +123,6 @@
   }
   .testi-dot:hover { background: rgba(38, 70, 54, 0.5); }
   .testi-dot.is-active { width: 28px; background: var(--forest-800); }
-}
-
-/* Layar sedang: 2 kartu penuh */
-@media (min-width: 961px) and (max-width: 1279px) {
-  .testimonials-section .testimonials-row { --testi-per: 2; height: 450px; }
-}
-/* Layar lebar: 5 kartu penuh + kartu tetangga mengintip */
-@media (min-width: 1280px) {
-  .testimonials-section .testimonials-row { --testi-per: 5; --testi-peek: 72px; height: 460px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
