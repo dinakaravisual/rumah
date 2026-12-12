@@ -1,5 +1,5 @@
 /* Slider testimoni: geser mulus 1 kartu demi 1 kartu dari kiri ke kanan (dan balik di ujung),
-   berhenti saat disorot / tombol jeda, tombol kiri/kanan/titik, serta geser mouse/keyboard. */
+   berhenti saat disorot / tombol jeda, menjaga kartu yang disorot agar tidak terpotong di kanan. */
 (function () {
   'use strict';
   var row = document.getElementById('render-testimonials');
@@ -59,6 +59,28 @@
     if (i >= positions - 1) return maxScroll();
     var s = step();
     return s > 0 ? Math.min(maxScroll(), Math.round(i * s)) : 0;
+  }
+
+  function ensureHoveredCardVisible(card) {
+    if (!card || !desktop.matches || dragging) return;
+    setTimeout(function () {
+      var rowRect = row.getBoundingClientRect();
+      var cardRect = card.getBoundingClientRect();
+      var safeRight = rowRect.right - 76;
+      var safeLeft = rowRect.left + 76;
+
+      if (cardRect.right > safeRight) {
+        row.scrollTo({
+          left: Math.min(maxScroll(), row.scrollLeft + (cardRect.right - safeRight) + 12),
+          behavior: reduced ? 'auto' : 'smooth'
+        });
+      } else if (cardRect.left < safeLeft) {
+        row.scrollTo({
+          left: Math.max(0, row.scrollLeft - (safeLeft - cardRect.left) - 12),
+          behavior: reduced ? 'auto' : 'smooth'
+        });
+      }
+    }, 120);
   }
 
   function build() {
@@ -181,6 +203,11 @@
 
   function hoverOn() { hovering = true; }
   function hoverOff() { hovering = false; schedule(900); }
+
+  row.addEventListener('mouseover', function (e) {
+    var card = e.target.closest('.testi-card');
+    if (card) ensureHoveredCardVisible(card);
+  });
 
   [row, controls].forEach(function (el) {
     el.addEventListener('mouseenter', hoverOn);
