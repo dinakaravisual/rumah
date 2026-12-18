@@ -166,6 +166,28 @@ main{padding:26px 28px 80px;width:100%;min-width:0}
 .tr .mv button:hover:not(:disabled){background:var(--glass2)}
 .tr .mv button:disabled{opacity:.3;cursor:not-allowed}
 .tr.off .tn{opacity:.45}
+.minis{display:none}
+#mCover .card{max-width:1000px;padding:20px}
+.cp-h{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.cp-h .x{width:34px;height:34px;display:flex;align-items:center;justify-content:center;border-radius:8px;background:none;border:0;color:var(--mu);flex:none}
+.cp-h .x:hover{background:var(--glass)}
+.cp-q{width:100%;margin-top:14px}
+.cp-chips{display:flex;gap:8px;overflow-x:auto;padding:12px 0 4px;scrollbar-width:none}
+.cp-chips::-webkit-scrollbar{display:none}
+.cp-chips button{flex:none;display:inline-flex;align-items:center;gap:6px;padding:7px 13px;border:1px solid var(--line);border-radius:99px;background:var(--glass);font-size:12px;color:var(--mu);white-space:nowrap}
+.cp-chips button small{font-size:10px;color:var(--mu2)}
+.cp-chips button.on{background:var(--inv-bg);color:var(--inv-tx);border-color:var(--inv-bg)}
+.cp-chips button.on small{color:inherit;opacity:.7}
+#cpScroll{margin-top:12px;padding:3px;max-height:min(58vh,620px);overflow:auto;border-radius:10px;overscroll-behavior:contain}
+#cpGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px 12px}
+.ct{display:block;text-align:left;background:none;border:0;padding:0;color:var(--tx);min-width:0}
+.ct img{display:block;width:100%;aspect-ratio:3/2;object-fit:cover;border-radius:10px;border:2px solid transparent;background:var(--field)}
+.ct:hover img{border-color:var(--mu)}
+.ct.on img{border-color:var(--tx)}
+.ct span{display:block;font-size:11px;margin-top:6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--mu)}
+.cp-f{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:14px;font-size:12px;color:var(--mu)}
+.cp-empty{padding:40px 0;text-align:center;color:var(--mu2);font-size:13px}
+@media(max-width:520px){#cpGrid{grid-template-columns:repeat(2,1fr)}#mCover{padding:12px}#mCover .card{padding:16px}}
 #toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:var(--inv-bg);color:var(--inv-tx);padding:10px 18px;border-radius:10px;font-size:12px;opacity:0;pointer-events:none;transition:.3s;z-index:70;max-width:90vw;text-align:center;box-shadow:var(--shadow)}
 #toast.on{opacity:1}
 
@@ -270,11 +292,21 @@ main{padding:26px 28px 80px;width:100%;min-width:0}
     <div id="coverBox" class="hide">
       <label class="l">Cover galeri</label>
       <div class="prev"><span id="noCover">Belum ada cover</span><img id="coverImg" class="hide" alt="Pratinjau cover"><div class="spin hide" id="spin">Memindai folder…</div></div>
-      <div class="row" style="margin-top:10px"><button class="btn2" id="shuffle" type="button">Pilih cover dari folder</button></div>
-      <div class="minis" id="minis"></div>
+      <div class="row" style="margin-top:10px;gap:8px;flex-wrap:wrap"><button class="btn2" id="pickCover" type="button">Pilih dari semua foto</button><button class="btn2" id="shuffle" type="button">Acak cover</button></div>
     </div>
     <div class="err" id="fErr" style="margin-top:14px"></div>
     <div class="mfoot"><button class="btn2" type="button" id="fCancel">Batal</button><button class="btn" id="fSave" type="button">Simpan</button></div>
+  </div>
+</div>
+
+<!-- MODAL: pilih cover dari semua foto -->
+<div class="modal hide" id="mCover" role="dialog" aria-modal="true" aria-labelledby="cpT">
+  <div class="card">
+    <div class="cp-h"><div><h3 class="serif" id="cpT">Pilih cover galeri</h3><p class="sub">Pilih satu foto dari folder project ini. Scroll untuk melihat semua foto, atau pilih folder di bawah.</p></div><button class="x" type="button" data-close="mCover" aria-label="Tutup"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <input class="cp-q" id="cpQ" type="search" placeholder="Cari nama file atau folder" autocomplete="off" aria-label="Cari foto">
+    <div class="cp-chips" id="cpChips"></div>
+    <div id="cpScroll"><div id="cpGrid"></div><div class="cp-empty hide" id="cpEmpty">Tidak ada foto yang cocok.</div></div>
+    <div class="cp-f"><span id="cpCount"></span><button class="btn2" type="button" data-close="mCover">Batal</button></div>
   </div>
 </div>
 
@@ -523,7 +555,7 @@ function openForm(mode,brand,p){
      photos:[],cover:'',coverTouched:false,lastUrl:'',waDefault:''};
   $('fErr').textContent='';$('fTitle').textContent=mode==='edit'?'Edit project':'Project baru';
   $('fSave').textContent=mode==='edit'?'Simpan perubahan':'Simpan project';
-  $('minis').innerHTML='';$('spin').classList.add('hide');
+  $('spin').classList.add('hide');
   $('fBrand').innerHTML=u.map(function(k){return '<option value="'+escapeHTML(k)+'">'+escapeHTML(Brands.get(k).name)+'</option>'}).join('');
   $('fBrand').value=F.brand;
   $('fBrandWrap').classList.toggle('hide',mode==='edit');
@@ -554,14 +586,12 @@ function setCoverImg(u){
   if(u){im.src=u;im.classList.remove('hide');$('noCover').classList.add('hide')}
   else{im.removeAttribute('src');im.classList.add('hide');$('noCover').classList.remove('hide')}
 }
-function setShuffleLabel(){$('shuffle').textContent=F&&F.photos.length?'Acak ulang cover':'Pilih cover dari folder'}
+function setShuffleLabel(){$('shuffle').textContent=F&&F.photos.length?'Acak ulang cover':'Acak cover'}
 function setCover(ph){
   F.cover=ph.full;F.coverTouched=true;setCoverImg(ph.full);
-  Array.prototype.forEach.call($('minis').children,function(im){im.classList.toggle('on',im.dataset.full===ph.full)});
 }
 function randomCover(){if(F.photos.length)setCover(F.photos[Math.floor(Math.random()*F.photos.length)])}
-function renderMinis(){$('minis').innerHTML=F.photos.slice(0,60).map(function(ph,i){return '<img loading="lazy" data-i="'+i+'" data-full="'+escapeHTML(ph.full)+'" src="'+escapeHTML(ph.thumb)+'" alt="">'}).join('')}
-async function scan(force){
+async function scan(force,noRandom){
   if(!F)return;
   var url=$('fDrive').value.trim();
   if(!url){if(force)$('fErr').textContent='Isi link Google Drive terlebih dahulu.';return}
@@ -572,10 +602,14 @@ async function scan(force){
     var r=await callApi(brand,{action:'scanFolder',pin:PINS[brand],driveUrl:url,detectSubfolders:$('fDetect').checked});
     if(seq!==scanSeq||!F)return;
     if(!r.success)throw new Error(r.error||'Gagal memindai folder');
-    var d=r.data||{},ph=(d.rootPhotos||[]).slice();
-    (d.subfolders||[]).forEach(function(s){ph=ph.concat(s.photos||[])});
+    var d=r.data||{},ph=[],fl=[],root=d.rootPhotos||[];
+    if(root.length){fl.push({name:'Folder utama',count:root.length});root.forEach(function(p){p.fi=fl.length-1;ph.push(p)})}
+    (d.subfolders||[]).forEach(function(s){
+      var arr=s.photos||[];if(!arr.length)return;
+      fl.push({name:s.name||'Subfolder',count:arr.length});arr.forEach(function(p){p.fi=fl.length-1;ph.push(p)});
+    });
     if(!ph.length)throw new Error('Tidak ada foto ditemukan di folder ini.');
-    F.photos=ph;renderMinis();randomCover();setShuffleLabel();
+    F.photos=ph;F.folders=fl;if(!noRandom)randomCover();setShuffleLabel();
   }catch(e){
     if(seq!==scanSeq||!F)return;
     F.photos=[];F.lastUrl='';$('fErr').textContent=e.message;
@@ -584,7 +618,6 @@ async function scan(force){
   }
   $('spin').classList.add('hide');
 }
-$('minis').addEventListener('click',function(e){var i=e.target.dataset&&e.target.dataset.i;if(i!=null&&F)setCover(F.photos[+i])});
 $('shuffle').addEventListener('click',function(){if(F&&F.photos.length)randomCover();else scan(true)});
 $('fDrive').addEventListener('paste',function(){setTimeout(function(){scan(false)},50)});
 $('fDrive').addEventListener('change',function(){scan(false)});
@@ -593,8 +626,8 @@ $('fBrand').addEventListener('change',function(){
   if(!F)return;
   var old=F.waDefault,nw=Brands.get(this.value).wa||'';
   if($('fWa').value===old||!$('fWa').value)$('fWa').value=nw;
-  F.waDefault=nw;F.brand=this.value;F.photos=[];F.lastUrl='';F.cover='';F.coverTouched=false;
-  $('minis').innerHTML='';setCoverImg('');setShuffleLabel();
+  F.waDefault=nw;F.brand=this.value;F.photos=[];F.folders=[];F.lastUrl='';F.cover='';F.coverTouched=false;
+  setCoverImg('');setShuffleLabel();
   if($('fDrive').value.trim())scan(false);
 });
 
@@ -661,6 +694,64 @@ $('delOk').addEventListener('click',async function(){
     closeM('mDel');delTarget=null;render();toast('Project dihapus');loadBrand(t.b,true);
   }catch(e){$('delErr').textContent=e.message}
   b.disabled=false;b.textContent='Ya, hapus';
+});
+
+
+/* ---------- pilih cover dari semua foto (scroll tanpa batas + filter folder + cari) ---------- */
+var CP={fd:'*',q:'',list:[],shown:0,t:0},CP_PAGE=120;
+function cpChips(){
+  var fs=F.folders||[],h='<button type="button" data-fd="*" class="'+(CP.fd==='*'?'on':'')+'">Semua <small>'+F.photos.length+'</small></button>';
+  fs.forEach(function(f,i){h+='<button type="button" data-fd="'+i+'" class="'+(CP.fd===String(i)?'on':'')+'">'+escapeHTML(f.name)+' <small>'+f.count+'</small></button>'});
+  $('cpChips').innerHTML=h;
+}
+function cpCount(){$('cpCount').textContent=CP.shown+' dari '+CP.list.length+' foto'+(CP.list.length!==F.photos.length?' (total '+F.photos.length+')':'')}
+function cpMore(){
+  if(!F)return;
+  if(CP.shown<CP.list.length){
+    var end=Math.min(CP.shown+CP_PAGE,CP.list.length),h='';
+    for(var i=CP.shown;i<end;i++){
+      var p=CP.list[i];
+      h+='<button type="button" class="ct'+(p.full===F.cover?' on':'')+'" data-i="'+i+'" title="'+escapeHTML(p.name)+'"><img loading="lazy" decoding="async" alt="" src="'+escapeHTML(p.thumb)+'"><span>'+escapeHTML(p.name)+'</span></button>';
+    }
+    $('cpGrid').insertAdjacentHTML('beforeend',h);CP.shown=end;
+  }
+  cpCount();
+}
+function cpFill(){var s=$('cpScroll'),n=0;while(CP.shown<CP.list.length&&s.scrollHeight<=s.clientHeight+240&&n++<10)cpMore()}
+function cpApply(){
+  var q=CP.q.trim().toLowerCase(),fd=CP.fd;
+  CP.list=F.photos.filter(function(p){
+    if(fd!=='*'&&String(p.fi)!==fd)return false;
+    if(!q)return true;
+    var f=(F.folders[p.fi]||{}).name||'';
+    return String(p.name||'').toLowerCase().indexOf(q)>-1||f.toLowerCase().indexOf(q)>-1;
+  });
+  CP.shown=0;$('cpGrid').innerHTML='';$('cpScroll').scrollTop=0;
+  $('cpEmpty').classList.toggle('hide',CP.list.length>0);
+  cpMore();cpFill();
+}
+function openCp(){
+  CP.fd='*';CP.q='';$('cpQ').value='';
+  openM('mCover',window.matchMedia&&window.matchMedia('(pointer:fine)').matches?'cpQ':null);
+  cpChips();cpApply();
+}
+$('pickCover').addEventListener('click',async function(){
+  if(!F)return;
+  if(!F.photos.length)await scan(true,true);
+  if(F&&F.photos.length)openCp();
+});
+$('cpScroll').addEventListener('scroll',function(){if(this.scrollTop+this.clientHeight>=this.scrollHeight-500)cpMore()},{passive:true});
+$('cpChips').addEventListener('click',function(e){
+  var b=e.target.closest('button');if(!b)return;
+  CP.fd=b.getAttribute('data-fd');
+  Array.prototype.forEach.call($('cpChips').children,function(x){x.classList.toggle('on',x===b)});
+  cpApply();
+});
+$('cpQ').addEventListener('input',function(){clearTimeout(CP.t);CP.t=setTimeout(function(){CP.q=$('cpQ').value;cpApply()},160)});
+$('cpGrid').addEventListener('click',function(e){
+  var b=e.target.closest('.ct');if(!b||!F)return;
+  var p=CP.list[+b.getAttribute('data-i')];if(!p)return;
+  setCover(p);closeM('mCover');toast('Cover dipilih');
 });
 
 /* ---------- atur tab galeri ---------- */
