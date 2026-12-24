@@ -1101,7 +1101,7 @@
       const t = String(teks || '').toLowerCase(), j = t.match(/(\d+(?:[.,]\d+)?)\s*jam/), m = t.match(/(\d+)\s*menit/);
       return Math.round((j ? parseFloat(j[1].replace(',', '.')) * 60 : 0) + (m ? Number(m[1]) : 0));
     }
-    function durasiPaket(p) { return durasiMenit((p?.features || []).find((f) => /durasi/i.test(f.label))?.value); }
+    function durasiPaket(p) { return Number(p?.durationMin) || durasiMenit((p?.features || []).find((f) => /durasi/i.test(f.label))?.value); }
     function labelDurasi(menit) { return `${String(menit / 60).replace('.', ',')} jam`; }
 
     let sessionMin = 0;
@@ -1160,9 +1160,9 @@
         el = document.createElement('div');
         el.id = 'sessionNotice';
         el.setAttribute('role', 'status');
-        document.getElementById('step2PromoStrip').before(el);
+        document.getElementById('packagesListContainer').after(el);
       }
-      el.className = text ? 'rounded-xl border border-amber-200 bg-amber-50 text-amber-900 text-xs font-semibold px-3 py-2.5' : 'hidden';
+      el.className = text ? 'mt-3.5 rounded-2xl border-2 border-[#132A23] bg-[#FFD84D] text-[#132A23] text-base font-extrabold leading-snug px-4 py-3.5' : 'hidden';
       el.textContent = text;
     }
     function infoSesi(dari = 0) {
@@ -2767,6 +2767,10 @@
             <label class="flex items-center gap-2 text-[11px] font-bold text-[#132A23] pb-2">
               <input type="checkbox" ${p.archived ? 'checked' : ''} onchange="updatePkg(${i}, 'archived', this.checked)" class="accent-[#132A23] w-4 h-4" /> Sembunyikan dari form booking</label>
           </div>
+          <label class="block text-[10px] font-bold text-[#5C7C68]">Durasi sesi untuk jadwal (hanya terlihat admin)
+            <select onchange="updatePkg(${i}, 'durationMin', this.value)" class="glass-input w-full rounded-xl px-2.5 py-2 text-xs mt-0.5">
+              ${[0, 30, 60, 90, 120, 150, 180, 240].map((n) => `<option value="${n}" ${n === (Number(p.durationMin) || 0) ? 'selected' : ''}>${n ? labelDurasi(n) : 'Otomatis (baca kolom "Durasi")'}</option>`).join('')}
+            </select></label>
           <div class="space-y-1.5">
             <div class="text-[10px] font-bold text-[#5C7C68]">Isi paket (kolom bebas yang tampil ke klien)</div>
             ${(p.features || []).map((f, fi) => `
@@ -2799,7 +2803,7 @@
     function updatePkg(i, key, val) {
       const p = state.packages[i];
       if (!p) return;
-      p[key] = key === 'price' ? Math.max(0, Number(val) || 0) : key === 'archived' ? Boolean(val) : String(val);
+      p[key] = key === 'price' || key === 'durationMin' ? Math.max(0, Number(val) || 0) : key === 'archived' ? Boolean(val) : String(val);
       markDirty();
       if (key === 'archived') renderAdminPackagesAndTypes();
     }
