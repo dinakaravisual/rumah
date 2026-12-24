@@ -327,6 +327,7 @@
     }
   </style>
   <link rel="stylesheet" href="/testimoni-slider.css" />
+  <link rel="stylesheet" href="/cek-jadwal.css" />
 </head>
 <body>
 
@@ -357,6 +358,10 @@
           <a href="https://wa.me/6289673859670" target="_blank" rel="noopener" class="btn-secondary" id="render-contact-btn">
             <span id="render-contact-label">Kontak Kami</span>
           </a>
+          <button type="button" class="btn-secondary jd-trigger" id="jadwal-open" aria-haspopup="dialog">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="3"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+            <span>Cek Jadwal</span>
+          </button>
         </div>
 
         <div class="highlights-list" id="render-highlights"></div>
@@ -1173,5 +1178,6 @@
     syncFromBackend();
   </script>
   <script src="/testimoni-slider.js" defer></script>
+  <script src="/cek-jadwal.js" defer></script>
 </body>
 </html>

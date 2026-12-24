@@ -1,0 +1,106 @@
+/* Pop-up "Cek Jadwal" di halaman home. Warna & font mengikuti variabel di index.html. */
+button.btn-secondary.jd-trigger { font-family: var(--sans); cursor: pointer; line-height: inherit; }
+
+.jd-dialog {
+  width: min(400px, calc(100vw - 24px)); height: min(720px, calc(100dvh - 24px)); max-height: none;
+  margin: auto; padding: 0; border: 0; border-radius: 26px; overflow: hidden;
+  background: #FFFFFF; color: var(--text-main); font-family: var(--sans);
+  box-shadow: 0 30px 70px -20px rgba(20, 40, 30, 0.45);
+}
+.jd-dialog[open] { display: flex; flex-direction: column; animation: jd-in 0.28s cubic-bezier(0.22, 1, 0.36, 1); }
+.jd-dialog::backdrop { background: rgba(20, 40, 30, 0.5); backdrop-filter: blur(3px); }
+@keyframes jd-in { from { opacity: 0; transform: translateY(14px); } }
+
+/* Tutup pop-up, ganti hari, ganti bulan */
+.jd-dialog[open]::backdrop { animation: jd-fade 0.28s ease; }
+.jd-dialog.jd-closing[open] { animation: jd-out 0.18s ease-in forwards; }
+.jd-dialog.jd-closing::backdrop { opacity: 0; transition: opacity 0.18s ease; }
+.jd-swap { animation: jd-swap 0.3s cubic-bezier(0.22, 1, 0.36, 1); }
+.jd-pop { animation: jd-pop 0.3s ease; }
+.jd-next { animation: jd-next 0.3s cubic-bezier(0.22, 1, 0.36, 1); }
+.jd-prev { animation: jd-prev 0.3s cubic-bezier(0.22, 1, 0.36, 1); }
+@keyframes jd-fade { from { opacity: 0; } }
+@keyframes jd-out { to { opacity: 0; transform: translateY(14px); } }
+@keyframes jd-swap { from { opacity: 0; transform: translateY(10px); } }
+@keyframes jd-pop { from { transform: scale(0.7); } 60% { transform: scale(1.12); } }
+@keyframes jd-next { from { opacity: 0; transform: translateX(24px); } }
+@keyframes jd-prev { from { opacity: 0; transform: translateX(-24px); } }
+@media (prefers-reduced-motion: reduce) { .jd-dialog, .jd-dialog *, .jd-dialog::backdrop { animation: none !important; transition: none !important; } }
+html.jd-lock { overflow: hidden; }
+
+.jd-dialog button { font-family: var(--sans); color: inherit; cursor: pointer; }
+.jd-dialog button:disabled { cursor: default; }
+.jd-dialog button:focus-visible, .jd-dialog select:focus-visible { outline: 2px solid var(--forest-700); outline-offset: 2px; }
+
+.jd-top { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 1rem 1.15rem 0.35rem; }
+.jd-top h2 { font-size: 0.78rem; font-weight: 600; color: var(--text-muted); }
+.jd-close { display: grid; place-items: center; width: 34px; height: 34px; border: 0; border-radius: 50%; background: var(--forest-50); }
+.jd-scroll { overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; padding: 0 1.15rem 1.15rem; }
+
+.jd-head { display: flex; align-items: center; justify-content: space-between; padding: 0.35rem 0 0.8rem; }
+.jd-head strong { font-size: 1.02rem; font-weight: 800; }
+.jd-head span { font-size: 0.95rem; color: var(--text-muted); margin-left: 0.4rem; }
+.jd-nav { display: flex; gap: 0.25rem; }
+.jd-nav button { display: grid; place-items: center; width: 34px; height: 34px; border: 0; border-radius: 10px; background: transparent; }
+.jd-nav button:hover:not(:disabled) { background: var(--forest-50); }
+.jd-nav button:disabled { opacity: 0.25; }
+
+.jd-grid { display: grid; grid-template-columns: repeat(7, 1fr); row-gap: 0.15rem; justify-items: center; }
+.jd-dow { font-size: 0.72rem; font-weight: 600; color: var(--text-muted); padding-bottom: 0.45rem; }
+.jd-day { display: flex; flex-direction: column; align-items: center; gap: 2px; width: 100%; padding: 2px 0; border: 0; background: none; }
+.jd-num { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; font-size: 0.85rem; font-weight: 700; }
+.jd-day:hover:not(:disabled) .jd-num { background: var(--forest-50); }
+.jd-day.jd-today .jd-num { box-shadow: inset 0 0 0 1.5px var(--forest-700); }
+.jd-day.jd-selected .jd-num, .jd-day.jd-selected:hover .jd-num { background: var(--forest-950); color: #FFFFFF; }
+.jd-day:disabled .jd-num { color: #B4C0B9; font-weight: 500; }
+.jd-dot { width: 5px; height: 5px; border-radius: 50%; background: transparent; flex-shrink: 0; }
+.jd-free { background: #2F9E6B; }
+.jd-partial { background: #E39A2D; }
+.jd-full { background: #D9534F; }
+
+.jd-legend { display: flex; justify-content: center; gap: 1.1rem; padding: 0.7rem 0; border-bottom: 1px solid var(--border-soft); font-size: 0.72rem; color: var(--text-muted); }
+.jd-legend span { display: inline-flex; align-items: center; gap: 0.35rem; }
+
+.jd-list h3 { font-size: 1.02rem; font-weight: 800; padding-top: 1rem; }
+.jd-hint { font-size: 0.76rem; line-height: 1.5; color: var(--text-muted); margin: 0.2rem 0 0.5rem; }
+.jd-slot { display: flex; align-items: center; gap: 0.8rem; width: 100%; padding: 0.7rem 0.2rem; border: 0; border-bottom: 1px solid var(--border-soft); background: none; text-align: left; opacity: 0.75; }
+.jd-slot .jd-dot { width: 10px; height: 10px; }
+.jd-slot-body { flex: 1; display: flex; flex-direction: column; gap: 1px; }
+.jd-slot-body small { font-size: 0.7rem; color: var(--text-muted); }
+.jd-slot-body b { font-size: 0.9rem; }
+
+.jd-custom { margin-top: 0.9rem; padding: 0.85rem; border-radius: 16px; background: var(--forest-50); }
+.jd-custom p { font-size: 0.8rem; font-weight: 700; margin-bottom: 0.5rem; }
+.jd-custom-row { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.jd-custom label { flex: 1; min-width: 0; font-size: 0.7rem; color: var(--text-muted); }
+.jd-custom select { display: block; width: 100%; margin-top: 3px; padding: 0.45rem 0.5rem; border: 1px solid var(--border-soft); border-radius: 10px; font-family: var(--sans); font-size: 0.85rem; background: #FFFFFF; color: var(--text-main); }
+.jd-custom-row .jd-go { flex-basis: 100%; }
+.jd-dialog .jd-go { border: 0; border-radius: 10px; padding: 0.6rem 1rem; font-size: 0.8rem; font-weight: 700; background: var(--forest-900); color: #FFFFFF; }
+.jd-error { font-size: 0.74rem; font-weight: 700; color: #B42318; margin-top: 0.5rem; }
+.jd-state { padding: 2.5rem 0.5rem; text-align: center; font-size: 0.86rem; color: var(--text-muted); }
+.jd-state .jd-go { margin-top: 0.8rem; }
+
+/* Tata letak tetap */
+.jd-scroll { flex: 1; }
+.jd-grid { grid-auto-rows: auto; grid-template-rows: 24px repeat(6, 42px); row-gap: 0; }
+.jd-num { width: 32px; height: 32px; }
+.jd-head span.jd-dayname { display: inline-block; }
+.jd-list h3 { padding-top: 0.75rem; }
+.jd-info { height: 70px; overflow-y: auto; margin: 0.25rem 0 0.5rem; font-size: 0.78rem; color: var(--text-muted); }
+.jd-chips { display: flex; flex-wrap: wrap; gap: 0.35rem; margin-top: 0.4rem; }
+.jd-chip { padding: 0.28rem 0.65rem; border-radius: 999px; background: #FDECEA; color: #9B2C25; font-weight: 700; }
+.jd-custom { margin-top: 0; }
+.jd-custom select:disabled, .jd-dialog .jd-go:disabled { opacity: 0.45; }
+.jd-error { min-height: 2.4em; }
+.jd-up { animation: jd-up 0.35s cubic-bezier(0.22, 1, 0.36, 1); }
+.jd-fadein { animation: jd-fade 0.3s ease; }
+@keyframes jd-up { from { opacity: 0; transform: translateY(100%); } }
+.jd-dialog { text-align: left; }
+.jd-error { min-height: 1.3em; margin-top: 0.35rem; }
+.jd-custom { padding-bottom: 0.45rem; }
+.jd-dur { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-bottom: 0.5rem; }
+.jd-dialog .jd-dur button { flex: 1; padding: 0.45rem 0.5rem; border-radius: 10px; border: 1px solid var(--border-soft); background: #FFFFFF; font-size: 0.8rem; font-weight: 700; }
+.jd-dialog .jd-dur button[aria-pressed="true"] { background: var(--forest-900); color: #FFFFFF; }
+.jd-dialog .jd-dur button:disabled { opacity: 0.45; }
+.jd-custom output { display: block; margin-top: 3px; padding: 0.45rem 0.6rem; border-radius: 10px; background: rgba(28, 53, 40, 0.09); font-size: 0.85rem; font-weight: 700; color: var(--text-main); }
+.jd-info { height: 48px; }
