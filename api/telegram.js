@@ -1,6 +1,7 @@
 import crypto from 'crypto';
 import { gas, GasError } from '../lib/gas.js';
 import { invalidatePublicCache } from '../lib/config.js';
+import { sendInvoice } from '../lib/send-invoice.js';
 import { parseCallbackData, buildKeyboard, deleteConfirmKeyboard, entitiesToHtml, trimTail, tg } from '../lib/telegram.js';
 
 const seen = new Map();                                   // update_id yang sudah diproses (cadangan; tindakan juga idempoten)
@@ -57,6 +58,11 @@ export default async function handler(req, res) {
     if (!cmd || !msg?.chat) { await answer('Perintah tidak dikenal.', true); return res.status(200).json({ ok: true }); }
     const { act, id } = cmd;
 
+    if (act === 'inv' || act === 'final') {
+      const s = await sendInvoice(id, act === 'final' ? 'final' : 'tagihan');
+      await answer(s.ok ? 'Invoice dikirim.' : s.error, !s.ok);
+      return res.status(200).json({ ok: true });
+    }
     if (act === 'del') {                                                  // minta konfirmasi dulu
       await tg('editMessageReplyMarkup', { chat_id: msg.chat.id, message_id: msg.message_id, reply_markup: deleteConfirmKeyboard(id) });
       await answer('Yakin hapus booking ini? Tekan "Ya, hapus permanen" untuk melanjutkan.');

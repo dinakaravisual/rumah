@@ -1,3 +1,4 @@
+import { sendInvoice } from '../lib/send-invoice.js';
 import crypto from 'crypto';
 import { gas, GasError } from '../lib/gas.js';
 import { getPublicData, invalidatePublicCache, normalizeConfig } from '../lib/config.js';
@@ -99,6 +100,11 @@ export default async function handler(req, res) {
       invalidatePublicCache();
       return res.status(200).json({ ok: true });
     }
+    if (action === 'sendInvoice') {
+      const id = String(body.id || '').slice(0, 40);
+      const s = await sendInvoice(id, body.mode === 'final' ? 'final' : 'tagihan');
+      return res.status(s.ok ? 200 : 400).json(s.ok ? { ok: true } : { error: s.error });
+    }
     if (action === 'editBooking') return await editBooking(req, res, body);
     return res.status(400).json({ error: 'Aksi tidak dikenal.' });
   } catch (e) {
@@ -159,13 +165,21 @@ async function editBooking(req, res, body) {
     packageName: cur.packageName, addons: cur.addons, subtotalPrice: cur.subtotalPrice, discountAmount: cur.discountAmount,
     discountLabel: cur.discountLabel, totalPrice: cur.totalPrice, dpAmount: cur.dpAmount, breakdown: cur.breakdown || '',
   };
+  // DP yang sudah diterima tidak ikut dihitung ulang: tambahan paket/add-on masuk ke sisa pelunasan.
+  const dpPaid = ['DP', 'Lunas'].includes(cur.payment) || ['DP Diterima', 'Terjadwal', 'Selesai'].includes(cur.status);
   if (changed && pkgId) {
     const quote = computeQuote(config, { packageId: pkgId, addonIds, sessionDate, totalPeople, bookingDate: cur.bookingDate || wibToday(), lenient: true });
     if (!quote) return bad('Paket tidak ditemukan.');
     const names = { packageName: quote.pkg.name, addons: quote.addons.map((a) => a.name).join(', ') || '-' };
     money = body.keepPrice === true
       ? { ...money, ...names }
-      : { ...names, subtotalPrice: quote.subtotal, discountAmount: quote.discountAmount, discountLabel: quote.discountLabel, totalPrice: quote.total, dpAmount: quote.dp, breakdown: quote.breakdown };
+      : { ...names, subtotalPrice: quote.subtotal, discountAmount: quote.discountAmount, discountLabel: quote.discountLabel, totalPrice: quote.total, dpAmount: dpPaid ? Math.min(Number(cur.dpAmount) || 0, quote.total) : quote.dp, breakdown: quote.breakdown };
+  }
+  // Koreksi DP manual dari dashboard (mis. booking lama yang DP-nya terlanjur berubah).
+  if (f.dpAmount !== undefined && f.dpAmount !== '') {
+    const dp = Math.round(Number(f.dpAmount));
+    if (!Number.isFinite(dp) || dp < 0 || dp > money.totalPrice) return bad('DP harus antara 0 dan total tagihan.');
+    money = { ...money, dpAmount: dp };
   }
   const discountInfo = money.discountAmount > 0
     ? `${money.discountLabel || 'Promo'} (-Rp ${Number(money.discountAmount).toLocaleString('id-ID')})` : '-';
