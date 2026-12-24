@@ -237,14 +237,15 @@
             </div>
             <div>
               <span class="text-xs font-bold text-[#132A23] block mb-1.5">Jam Sesi Custom <span class="text-red-500">*</span></span>
+              <div id="sessionDurations" class="flex flex-wrap gap-2 mb-2.5" role="group" aria-label="Lama sesi"></div>
               <div class="grid grid-cols-2 gap-2.5">
                 <div>
                   <label class="text-[11px] text-[#4C6158] block mb-1">Mulai Pukul</label>
-                  <input type="time" id="timeStart" value="09:00" class="glass-input w-full rounded-xl px-3 py-2 text-sm font-semibold" />
+                  <select id="timeStart" class="glass-input w-full rounded-xl px-3 py-2 text-sm font-semibold cursor-pointer"></select>
                 </div>
                 <div>
                   <label class="text-[11px] text-[#4C6158] block mb-1">Selesai Pukul</label>
-                  <input type="time" id="timeEnd" value="11:00" class="glass-input w-full rounded-xl px-3 py-2 text-sm font-semibold" />
+                  <select id="timeEnd" class="glass-input w-full rounded-xl px-3 py-2 text-sm font-semibold cursor-pointer"></select>
                 </div>
               </div>
               <div id="busyTimesInfo" class="mt-2"></div>
@@ -888,6 +889,8 @@
     let activeWaBooking = null;
     let waTemplateMode = 'invoice';
 
+    // Label "(50%)" hanya dipakai bila DP memang setengah dari total (DP lama dipertahankan setelah booking diedit).
+    function persenDp(b) { return Math.round(b.totalPrice * 0.5) === b.dpAmount ? ' (50%)' : ''; }
     function formatRp(n) { return 'Rp ' + Number(n || 0).toLocaleString('id-ID'); }
 
     /* ==================== PROMO / DISKON (banyak promo) ==================== */
@@ -1093,6 +1096,92 @@
       renderPackagesAndAddons();
     }
 
+    // Durasi paket dibaca dari kolom "Durasi" di dashboard, mis. "1 jam", "1,5 jam", "90 menit".
+    function durasiMenit(teks) {
+      const t = String(teks || '').toLowerCase(), j = t.match(/(\d+(?:[.,]\d+)?)\s*jam/), m = t.match(/(\d+)\s*menit/);
+      return Math.round((j ? parseFloat(j[1].replace(',', '.')) * 60 : 0) + (m ? Number(m[1]) : 0));
+    }
+    function durasiPaket(p) { return durasiMenit((p?.features || []).find((f) => /durasi/i.test(f.label))?.value); }
+    function labelDurasi(menit) { return `${String(menit / 60).replace('.', ',')} jam`; }
+
+    let sessionMin = 0;
+    // Pilihan jam format 24 jam, per 30 menit.
+    function setJam(id, value) {
+      const el = document.getElementById(id);
+      if (value && ![...el.options].some((o) => o.value === value)) el.add(new Option(value.replace(':', '.'), value));
+      el.value = value;
+    }
+    function isiPilihanJam() {
+      [['timeStart', 21 * 60, '09:00'], ['timeEnd', 23 * 60 + 30, '11:00']].forEach(([id, akhir, awal]) => {
+        const el = document.getElementById(id);
+        for (let t = 6 * 60; t <= akhir; t += 30) {
+          const v = `${String(Math.floor(t / 60)).padStart(2, '0')}:${t % 60 ? '30' : '00'}`;
+          el.add(new Option(v.replace(':', '.'), v));
+        }
+        el.value = awal;
+      });
+    }
+    function durasiList() {
+      return [...new Set(state.packages.filter((p) => !p.archived).map(durasiPaket).filter(Boolean))].sort((a, b) => a - b);
+    }
+    // Add-on seperti "Tambahan Durasi 1 Jam" ikut memperpanjang sesi.
+    function tambahanMenit() {
+      return state.addons.filter((a) => selectedAddonIds.includes(a.id) && /tambah|extra/i.test(a.name) && /durasi|jam/i.test(a.name))
+        .reduce((n, a) => n + durasiMenit(a.name), 0);
+    }
+    function menitSelesai() {
+      const [h, m] = (document.getElementById('timeStart').value || '').split(':').map(Number);
+      return h * 60 + m + sessionMin + tambahanMenit();
+    }
+    // Jam selesai = jam mulai + lama sesi + add-on durasi. Tanpa data durasi, tetap diisi manual.
+    function syncSession() {
+      const list = durasiList(), end = document.getElementById('timeEnd');
+      if (list.length && !list.includes(sessionMin)) sessionMin = list[0];
+      if (!list.length) sessionMin = 0;
+      end.disabled = Boolean(sessionMin);
+      end.style.opacity = sessionMin ? '0.65' : '';
+      document.getElementById('sessionDurations').innerHTML = list.map((n) => `<button type="button" onclick="setSession(${n})" aria-pressed="${n === sessionMin}" class="flex-1 rounded-xl px-3 py-2 text-xs font-bold border ${n === sessionMin ? 'bg-[#132A23] border-[#132A23] text-white' : 'bg-white border-[#132A23]/15 text-[#132A23]'}">Sesi ${labelDurasi(n)}</button>`).join('');
+      if (sessionMin) {
+        const t = menitSelesai();
+        setJam('timeEnd', t < 1440 ? `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}` : '');
+      }
+      renderBusyInfo();
+    }
+    function setSession(menit) {
+      sessionMin = menit;
+      selectedPkgId = ''; // paket disesuaikan dengan lama sesi yang baru
+      sessionNotice('');
+      syncSession();
+      renderPackagesAndAddons();
+    }
+    function sessionNotice(text) {
+      let el = document.getElementById('sessionNotice');
+      if (!el) {
+        el = document.createElement('div');
+        el.id = 'sessionNotice';
+        el.setAttribute('role', 'status');
+        document.getElementById('step2PromoStrip').before(el);
+      }
+      el.className = text ? 'rounded-xl border border-amber-200 bg-amber-50 text-amber-900 text-xs font-semibold px-3 py-2.5' : 'hidden';
+      el.textContent = text;
+    }
+    function infoSesi(dari = 0) {
+      if (!sessionMin) return sessionNotice('');
+      const ts = document.getElementById('timeStart').value, te = document.getElementById('timeEnd').value;
+      const bentrok = timeConflictMessage(selectedDateStr, ts, te);
+      const jadwal = `${ts}–${te || '?'} (${labelDurasi(sessionMin + tambahanMenit())})`;
+      const pesan = dari && dari !== sessionMin
+        ? `Catatan: sesi diubah dari ${labelDurasi(dari)} menjadi ${labelDurasi(sessionMin)}. Jadwal Anda sekarang ${jadwal}.`
+        : `Jadwal sesi Anda ${jadwal}. Paket boleh diganti ke durasi lain, jam selesai akan menyesuaikan.`;
+      sessionNotice(pesan + (bentrok ? ` ${bentrok} Ubah jam di langkah 1.` : ''));
+    }
+    function selectPkg(id) {
+      selectedPkgId = id;
+      const menit = durasiPaket(state.packages.find((p) => p.id === id));
+      if (menit && menit !== sessionMin) { const dari = sessionMin; sessionMin = menit; syncSession(); infoSesi(dari); }
+      renderPackagesAndAddons();
+    }
+
     function timeConflictMessage(date, ts, te) {
       if (!date || !ts || !te) return '';
       if (ts >= te) return 'Jam selesai harus setelah jam mulai.';
@@ -1133,7 +1222,7 @@
 
     function renderPackagesAndAddons() {
       const activePkgs = state.packages.filter(p => !p.archived);
-      if (!activePkgs.some(p => p.id === selectedPkgId) && activePkgs.length) selectedPkgId = activePkgs[0].id;
+      if (!activePkgs.some(p => p.id === selectedPkgId) && activePkgs.length) selectedPkgId = (activePkgs.find(p => durasiPaket(p) === sessionMin) || activePkgs[0]).id;
 
       renderStep2Promos();
 
@@ -1150,7 +1239,7 @@
           : `<span class="text-xs font-extrabold ${active ? 'text-[#132A23] bg-white' : 'text-[#1F4035] bg-[#E5ECE7]'} px-2.5 py-1 rounded-lg whitespace-nowrap">${formatRp(p.price)}</span>`;
 
         return `
-          <div onclick="selectedPkgId='${p.id}'; renderPackagesAndAddons();" class="relative overflow-hidden cursor-pointer rounded-2xl p-4 ${pricing.applied ? 'pt-8' : ''} border-2 transition ${active ? 'bg-[#1F4035] border-[#132A23] shadow-lg' : 'bg-white border-[#132A23]/10 hover:border-[#132A23]/30'}">
+          <div onclick="selectPkg('${p.id}')" class="relative overflow-hidden cursor-pointer rounded-2xl p-4 ${pricing.applied ? 'pt-8' : ''} border-2 transition ${active ? 'bg-[#1F4035] border-[#132A23] shadow-lg' : 'bg-white border-[#132A23]/10 hover:border-[#132A23]/30'}">
             ${pricing.applied ? `<div class="promo-ribbon">🔥 PROMO${pct ? ` −${pct}%` : ''}</div>` : ''}
             <div class="flex items-start justify-between gap-2">
               <div>
@@ -1206,6 +1295,9 @@
 
     function toggleAddon(id) {
       selectedAddonIds = selectedAddonIds.includes(id) ? selectedAddonIds.filter(x => x !== id) : [...selectedAddonIds, id];
+      const sebelum = document.getElementById('timeEnd').value;
+      syncSession();
+      if (document.getElementById('timeEnd').value !== sebelum) infoSesi();
       renderPackagesAndAddons();
     }
 
@@ -1231,6 +1323,7 @@
         }
         const emailVal = document.getElementById('clientEmail').value.trim();
         if (emailVal && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(emailVal)) return 'Format email belum benar.';
+        if (sessionMin && menitSelesai() >= 1440) return 'Jam sesi melewati tengah malam. Pilih jam mulai lebih awal.';
         return timeConflictMessage(selectedDateStr, document.getElementById('timeStart').value, document.getElementById('timeEnd').value);
       }
       if (step === 2) return selectedPkgId ? '' : 'Silakan pilih salah satu paket fotografi.';
@@ -1250,7 +1343,7 @@
       currentStep = step;
       [1, 2, 3, 4].forEach(s => document.getElementById(`step${s}Section`).classList.toggle('hidden', s !== step));
       updateStepPills();
-      if (step === 2) renderPackagesAndAddons();
+      if (step === 2) { renderPackagesAndAddons(); infoSesi(); }
       if (step === 3) buildSummary();
       if (step === 4) updatePaymentStepTotals();
       window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -1652,12 +1745,12 @@
           </table>
           <div style="margin-top:18px; text-align:right; font-size:13px; line-height:1.8;">
             ${final ? `<div>Total Biaya: <strong>${formatRp(booking.totalPrice)}</strong></div>
-            <div style="color:#1F4035;">DP diterima (50%): <strong>${formatRp(booking.dpAmount)}</strong></div>
+            <div style="color:#1F4035;">DP diterima${persenDp(booking)}: <strong>${formatRp(booking.dpAmount)}</strong></div>
             <div>Pelunasan diterima: <strong>${formatRp(booking.totalPrice - booking.dpAmount)}</strong></div>
             <div>Sisa tagihan: <strong>${formatRp(0)}</strong></div>
             <div style="margin-top:8px; display:inline-block; border:2px solid #065F46; color:#065F46; font-weight:800; letter-spacing:2px; padding:4px 16px; border-radius:8px;">LUNAS</div>` : `
             <div>Total Tagihan Akhir: <strong>${formatRp(booking.totalPrice)}</strong></div>
-            <div style="color:#1F4035;">Wajib DP (50%): <strong>${formatRp(booking.dpAmount)}</strong></div>
+            <div style="color:#1F4035;">Wajib DP${persenDp(booking)}: <strong>${formatRp(booking.dpAmount)}</strong></div>
             <div>Sisa Pelunasan: <strong>${formatRp(booking.totalPrice - booking.dpAmount)}</strong></div>`}
           </div>
           ${final ? `<div style="margin-top:26px; padding:14px; background:#F4F7F5; border-radius:10px; font-size:11px; line-height:1.6;">Terima kasih telah mempercayakan momen keluarga Anda kepada <strong>Berkunjung ke RUMAH</strong>. Invoice ini adalah bukti pembayaran lunas.</div>` : `<div style="margin-top:26px; padding:14px; background:#F4F7F5; border-radius:10px; font-size:11px; line-height:1.6;">
@@ -1855,7 +1948,7 @@
       };
       if (final) {
         total('Total Biaya:', rp(booking.totalPrice), GREEN, d.y + 12);
-        total('DP diterima (50%):', rp(booking.dpAmount), DEEP, d.y + 32);
+        total(`DP diterima${persenDp(booking)}:`, rp(booking.dpAmount), DEEP, d.y + 32);
         total('Pelunasan diterima:', rp(booking.totalPrice - booking.dpAmount), GREEN, d.y + 52);
         total('Sisa tagihan:', rp(0), GREEN, d.y + 72);
         total('STATUS: LUNAS', '', '#065F46', d.y + 100);
@@ -1868,7 +1961,7 @@
         return d.build(`Invoice Final ${booking.id}`);
       }
       total('Total Tagihan Akhir:', rp(booking.totalPrice), GREEN, d.y + 12);
-      total('Wajib DP (50%):', rp(booking.dpAmount), DEEP, d.y + 32);
+      total(`Wajib DP${persenDp(booking)}:`, rp(booking.dpAmount), DEEP, d.y + 32);
       total('Sisa Pelunasan:', rp(booking.totalPrice - booking.dpAmount), GREEN, d.y + 52);
       d.y += 78;
 
@@ -1915,6 +2008,10 @@
     }
 
     function printLatestInvoice() { if (latestConfirmedBooking) printInvoice(latestConfirmedBooking); }
+    async function kirimInvoice(id, mode) {
+      try { await adminApi('sendInvoice', { id, mode }); alert('Invoice terkirim ke Telegram.'); }
+      catch (e) { alert(e.message); }
+    }
     function printInvoiceById(id) { const b = state.bookings.find(x => x.id === id); if (b) printInvoice(b); }
 
     // Invoice FINAL: bukti lunas (total, DP diterima, pelunasan diterima, sisa Rp 0). Peringatan bila status belum "Lunas".
@@ -2255,7 +2352,7 @@
             if (ad > 0) h += row('Diskon add-on', `−${formatRp(ad)}`); return h; })() +
           row('Subtotal', formatRp(b.subtotalPrice)) +
           (b.discountAmount > 0 ? row('Diskon', `−${formatRp(b.discountAmount)} (${escapeHTML(b.discountLabel || 'Promo')})`) : '') +
-          row('Total', `<strong>${formatRp(b.totalPrice)}</strong>`) + row('DP (50%)', formatRp(b.dpAmount)) +
+          row('Total', `<strong>${formatRp(b.totalPrice)}</strong>`) + row('DP' + persenDp(b), formatRp(b.dpAmount)) +
           row('Sisa pelunasan', formatRp(Math.max(0, b.totalPrice - b.dpAmount))) + row('Rekening DP', escapeHTML(b.paymentBank)))}
         ${card('Link hasil foto', `
           <div class="space-y-2">
@@ -2275,6 +2372,8 @@
         <button type="button" onclick="toggleArchiveBooking('${id}')" class="bg-white border border-[#132A23]/20 text-[#132A23] text-xs font-bold px-4 py-2.5 rounded-xl">${b.archived ? 'Pulihkan' : 'Arsipkan'}</button>
         <button type="button" onclick="startBookingEdit()" class="bg-white border border-[#132A23]/20 text-[#132A23] text-xs font-bold px-4 py-2.5 rounded-xl">✏️ Edit Data</button>
         <button type="button" onclick="downloadBookingInvoice('${id}')" class="bg-white border border-[#132A23]/20 text-[#132A23] text-xs font-bold px-4 py-2.5 rounded-xl">Invoice PDF</button>
+        <button type="button" onclick="kirimInvoice('${id}', 'tagihan')" class="bg-sky-700 text-white text-xs font-bold px-4 py-2.5 rounded-xl">Invoice DP ke Telegram</button>
+        <button type="button" onclick="kirimInvoice('${id}', 'final')" class="bg-sky-700 text-white text-xs font-bold px-4 py-2.5 rounded-xl">Invoice Final ke Telegram</button>
         <button type="button" onclick="printInvoiceById('${id}')" class="bg-white border border-[#132A23]/20 text-[#132A23] text-xs font-bold px-4 py-2.5 rounded-xl" title="Versi cetak (cadangan)">Cetak</button>
         <button type="button" onclick="downloadFinalInvoice('${id}')" class="bg-emerald-700 text-white text-xs font-bold px-4 py-2.5 rounded-xl" title="Bukti lunas: total, DP diterima, pelunasan diterima">✅ Invoice Final</button>
         <button type="button" onclick="printFinalInvoice('${id}')" class="bg-white border border-emerald-700/40 text-emerald-800 text-xs font-bold px-4 py-2.5 rounded-xl" title="Versi cetak invoice final">Cetak Final</button>
@@ -2363,9 +2462,11 @@
           <label class="block text-[10px] font-bold text-[#5C7C68]">Rekening DP
             <select id="ed_bank" class="glass-input w-full rounded-xl px-2.5 py-2 text-xs mt-0.5">
               <option value="BCA" ${b.paymentBank !== 'Jago' ? 'selected' : ''}>BCA</option><option value="Jago" ${b.paymentBank === 'Jago' ? 'selected' : ''}>Jago</option></select></label>
+          <label class="block text-[10px] font-bold text-[#5C7C68]">DP diterima (Rp), isi hanya bila perlu dikoreksi
+            <input type="number" min="0" step="1000" id="ed_dp" placeholder="${b.dpAmount}" class="glass-input w-full rounded-xl px-2.5 py-2 text-xs mt-0.5" /></label>
           <label class="inline-flex items-center gap-2 text-[11px] font-bold text-[#132A23] cursor-pointer">
             <input type="checkbox" id="ed_keepPrice" class="accent-[#132A23] w-4 h-4" /> Pertahankan harga lama (jangan hitung ulang)</label>
-          <div class="text-[11px] text-[#5C7C68]">Saat ini: total ${formatRp(b.totalPrice)} • DP ${formatRp(b.dpAmount)}</div>
+          <div class="text-[11px] text-[#5C7C68]">Saat ini: total ${formatRp(b.totalPrice)} • DP ${formatRp(b.dpAmount)}. DP yang sudah dibayar tidak berubah; tambahan masuk ke sisa pelunasan.</div>
         </div>`;
       document.getElementById('bdFooter').innerHTML = `
         <button type="button" onclick="cancelBookingEdit()" class="bg-white border border-[#132A23]/20 text-[#132A23] text-xs font-bold px-4 py-2.5 rounded-xl">Batal</button>
@@ -2384,6 +2485,7 @@
         addonIds: [...document.querySelectorAll('.ed-addon:checked')].map(x => x.value)
       };
       if (v('ed_pkg')) fields.packageId = v('ed_pkg');
+      if (v('ed_dp')) fields.dpAmount = v('ed_dp');
       const btn = document.getElementById('edSaveBtn');
       btn.disabled = true; btn.textContent = 'Menyimpan...';
       try {
@@ -3000,7 +3102,11 @@
 
     function refreshWaPreviewText() {
       if (!activeWaBooking || waEditMode) return;
-      document.getElementById('waPreviewTextarea').value = fillTemplate(getWaTemplate(waTemplateMode), waVars());
+      const vars = waVars();
+      let tpl = getWaTemplate(waTemplateMode);
+      const bk = state.bookings.find((x) => x.id === vars.id);
+      if (bk && !persenDp(bk)) tpl = tpl.replace(/DP \(50%\)/g, 'DP'); // DP lama yang dipertahankan bukan lagi 50% dari total
+      document.getElementById('waPreviewTextarea').value = fillTemplate(tpl, vars);
     }
 
     function copyWaText() {
@@ -3023,9 +3129,30 @@
       }
     });
 
+    // Isi otomatis tanggal & jam dari pop-up "Cek Jadwal" di home (/booking?tanggal=...&mulai=...&selesai=...).
+    function prefillJadwal(params) {
+      const tanggal = params.get('tanggal') || '', mulai = params.get('mulai') || '', selesai = params.get('selesai') || '';
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(tanggal)) return;
+      const [y, m, d] = tanggal.split('-').map(Number);
+      if (new Date(Date.UTC(y, m - 1, d)).toISOString().slice(0, 10) !== tanggal) return;
+      if (tanggal < todayWIB() || bookedDates.has(tanggal)) return;
+      const jamValid = /^([01]\d|2[0-3]):[0-5]\d$/;
+      const durasi = Number(params.get('durasi'));
+      if (durasiList().includes(durasi)) sessionMin = durasi;
+      if (jamValid.test(mulai) && jamValid.test(selesai) && mulai < selesai) {
+        setJam('timeStart', mulai);
+        setJam('timeEnd', selesai);
+      }
+      syncSession();
+      calDate = new Date(y, m - 1, 1);
+      pickDate(tanggal);
+    }
+
     window.addEventListener('DOMContentLoaded', async () => {
+      isiPilihanJam();
       await loadPublicData();
       ['timeStart', 'timeEnd'].forEach(id => document.getElementById(id).addEventListener('input', renderBusyInfo));
+      document.getElementById('timeStart').addEventListener('input', () => { sessionNotice(''); syncSession(); });
       updateStepPills();
       const touch = (flag) => () => { if (flag === 'b') brandingTouched = true; else rulesTouched = true; markDirty(); };
       ['input', 'change'].forEach(ev => {
@@ -3038,7 +3165,9 @@
       renderSessionTypesDropdown();
       renderChildrenInputs();
       renderCalendar();
+      syncSession();
       renderPackagesAndAddons();
+      prefillJadwal(new URLSearchParams(window.location.search));
       lucide.createIcons();
 
       const params = new URLSearchParams(window.location.search);
