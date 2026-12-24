@@ -17,7 +17,7 @@
     const t = String(teks || '').toLowerCase(), j = t.match(/(\d+(?:[.,]\d+)?)\s*jam/), m = t.match(/(\d+)\s*menit/);
     return Math.round((j ? parseFloat(j[1].replace(',', '.')) * 60 : 0) + (m ? Number(m[1]) : 0));
   }
-  function durasiPaket(p) { return durasiMenit((p?.features || []).find((f) => /durasi/i.test(f.label))?.value); }
+  function durasiPaket(p) { return Number(p?.durationMin) || durasiMenit((p?.features || []).find((f) => /durasi/i.test(f.label))?.value); }
   function labelDurasi(menit) { return `${String(menit / 60).replace('.', ',')} jam`; }
 
   const trigger = document.getElementById('jadwal-open');
