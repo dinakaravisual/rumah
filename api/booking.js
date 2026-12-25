@@ -76,7 +76,10 @@ export default async function handler(req, res) {
   }
   // Penyaring isi: nama wajib berhuruf, tanpa tautan/promosi, tanpa teks berulang-ulang.
   const textFields = [clientName, data.instagram, data.childrenDetails, data.preferences, data.restrictions];
-  if (!hasLetters(clientName) || textFields.some((v) => repeatedJunk(v)) || repeatedJunk(location)
+  if (!hasLetters(clientName)) {
+    return res.status(400).json({ error: 'Nama minimal 2 huruf.', code: 'content' });
+  }
+  if (textFields.some((v) => repeatedJunk(v)) || repeatedJunk(location)
     || hasLink(clientName) || [data.childrenDetails, data.preferences, data.restrictions].some((v) => hasLink(v))
     || /https?:\/\/|www\./i.test(String(data.instagram || '')) || badLocationLink(location)) {
     return res.status(400).json({ error: 'Data tidak dapat diproses. Tautan/promosi tidak diperbolehkan di kolom ini.', code: 'content' });
