@@ -1322,6 +1322,7 @@
         if (!name || normalizeWaInput(wa).length < 8 || !loc || !selectedDateStr) {
           return 'Mohon lengkapi Nama, Nomor WhatsApp, Alamat Lokasi, dan pilih Tanggal Sesi pada kalender.';
         }
+        if ((name.match(/\p{L}/gu) || []).length < 2) return 'Nama minimal 2 huruf.';
         const emailVal = document.getElementById('clientEmail').value.trim();
         if (emailVal && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(emailVal)) return 'Format email belum benar.';
         if (sessionMin && menitSelesai() >= 1440) return 'Jam sesi melewati tengah malam. Pilih jam mulai lebih awal.';
