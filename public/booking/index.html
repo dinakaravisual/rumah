@@ -79,7 +79,21 @@
     .tag-pill:active { transform: scale(0.96); }
     ::-webkit-scrollbar { width: 6px; height: 6px; }
     ::-webkit-scrollbar-thumb { background: rgba(19,42,35,0.25); border-radius: 99px; }
-  </style>
+      /* Kalender disamakan dengan pop-up "Cek Jadwal" di home */
+    #calendarGrid .cal-day { aspect-ratio: auto; gap: 3px; padding: 2px 0; border: 0; background: none !important; box-shadow: none !important; opacity: 1; text-decoration: none; }
+    #calendarGrid .cal-num { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 9999px; font-weight: 700; }
+    #calendarGrid .cal-dot { width: 5px; height: 5px; border-radius: 9999px; }
+    #calendarGrid .cal-day-partial::after { display: none; }
+    #calendarGrid .cal-day-available:not(.cal-day-selected):hover .cal-num { background: #E5ECE7; }
+    #calendarGrid .cal-day-past { color: #B4C0B9; }
+    #calendarGrid .cal-day-partial .cal-dot { background: #D97706; }
+    #calendarGrid .cal-day-booked { color: #991B1B; }
+    #calendarGrid .cal-day-booked .cal-dot { background: #C9453F; }
+    #calendarGrid .cal-day-selected .cal-num { background: #132A23; color: #fff; }
+    #calendarGrid .cal-day-selected.cal-day-partial .cal-num { background: #D97706; }
+    #calendarGrid .cal-day-selected.cal-day-booked .cal-num { background: #C9453F; color: #fff; }
+    .jam-terisi { padding: 0.3rem 0.7rem; border-radius: 9999px; background: #FDECEA; color: #9B2C25; font-size: 0.75rem; font-weight: 700; }
+</style>
 </head>
 <body class="min-h-screen antialiased selection:bg-[#132A23] selection:text-white">
 
@@ -107,17 +121,6 @@
       Home &amp; Family Documentary Photography — Merekam hangatnya cerita keluarga di ruang paling nyaman.
     </p>
 
-    <!-- Active Promo Banner (Visible automatically when Discount Mode is active) -->
-    <div id="publicPromoBanner" class="hidden mt-4 max-w-lg w-full promo-banner rounded-3xl">
-      <div class="px-4 py-3 text-[#132A23] text-center">
-        <div class="flex items-center justify-center gap-2 mb-2">
-          <span class="text-[#B8913A] text-xs">✦</span>
-          <span class="text-[11px] font-extrabold tracking-[0.2em] uppercase">Promo Spesial</span>
-          <span class="text-[#B8913A] text-xs">✦</span>
-        </div>
-        <div id="publicPromoList" class="space-y-1.5"></div>
-      </div>
-    </div>
   </header>
 
   <!-- ==================== CLIENT BOOKING VIEW ==================== -->
@@ -193,12 +196,12 @@
         <div class="bg-[#E5ECE7]/55 rounded-2xl p-4 border border-[#132A23]/10 space-y-4">
           <div class="grid grid-cols-2 gap-4">
             <div>
-              <label class="block text-xs font-bold text-[#132A23] mb-1.5">Total Orang yang Difoto</label>
+              <label class="flex items-end min-h-[2.25rem] sm:min-h-0 text-xs font-bold text-[#132A23] mb-1.5">Total Orang yang Difoto</label>
               <input type="number" id="totalPeople" min="1" max="50" value="3" class="glass-input w-full rounded-xl px-3.5 py-2 text-sm font-semibold" />
               <p id="peopleFeeHint" class="hidden mt-1.5 text-[10px] font-semibold text-[#5C7C68] leading-snug"></p>
             </div>
             <div>
-              <label class="block text-xs font-bold text-[#132A23] mb-1.5">Jumlah Anak</label>
+              <label class="flex items-end min-h-[2.25rem] sm:min-h-0 text-xs font-bold text-[#132A23] mb-1.5">Jumlah Anak</label>
               <input type="number" id="childrenCount" min="0" max="15" value="1" onchange="renderChildrenInputs()" oninput="renderChildrenInputs()" class="glass-input w-full rounded-xl px-3.5 py-2 text-sm font-semibold" />
             </div>
           </div>
@@ -221,10 +224,11 @@
               <div>Min</div><div>Sen</div><div>Sel</div><div>Rab</div><div>Kam</div><div>Jum</div><div>Sab</div>
             </div>
             <div id="calendarGrid" class="grid grid-cols-7 gap-1.5"></div>
-            <div class="flex items-center gap-4 mt-3 pt-2.5 border-t border-[#132A23]/10 text-[11px] text-[#4C6158]">
+            <div class="flex items-center gap-4 mt-3 pt-2.5 border-t border-[#132A23]/10 text-[11px] text-[#4C6158] flex-wrap whitespace-nowrap">
               <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-[#132A23]"></span> Dipilih</span>
               <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-red-400"></span> Penuh</span>
               <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-gray-300"></span> Terlewat</span>
+              <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-amber-600"></span> Sebagian terisi</span>
             </div>
           </div>
 
@@ -944,40 +948,22 @@
       return { finalPkgPrice: price - amount, discountAmount: amount, applied: true, promos: used.map(x => x.d) };
     }
 
-    function renderPromoBanner() {
-      const banner = document.getElementById('publicPromoBanner');
-      const live = (state.discounts || []).filter(promoIsLive);
-      if (!live.length) { banner.classList.add('hidden'); return; }
-      const rows = live.slice(0, 3).map(d => `
-        <div class="flex items-center gap-2.5 bg-[#132A23]/[0.06] rounded-xl px-2.5 py-1.5 text-left">
-          <span class="shrink-0 bg-[#132A23] text-[#F4E9C9] font-extrabold text-xs rounded-lg px-2 py-1 whitespace-nowrap">−${escapeHTML(promoValueText(d))}</span>
-          <div class="min-w-0">
-            <div class="text-xs font-extrabold leading-tight truncate text-[#132A23]">${escapeHTML(d.title)}</div>
-            <div class="text-[10px] leading-tight text-[#5C7C68]">${escapeHTML(d.periodText || 'Penawaran terbatas')}</div>
-          </div>
-        </div>`).join('');
-      const more = live.length > 3 ? `<div class="text-[10px] font-bold text-[#5C7C68]">+${live.length - 3} promo lain di langkah Paket</div>` : '';
-      document.getElementById('publicPromoList').innerHTML = rows + more;
-      banner.classList.remove('hidden');
-    }
-
     function renderStep2Promos() {
       const strip = document.getElementById('step2PromoStrip');
-      const live = (state.discounts || []).filter(promoIsLive);
+      const live = (state.discounts || []).filter((d) => promoIsLive(d) && promoDateOk(d, selectedDateStr));
       if (!live.length) { strip.classList.add('hidden'); strip.innerHTML = ''; return; }
       strip.innerHTML = live.map(d => {
-        const ok = promoDateOk(d, selectedDateStr);
         const pkgName = d.targetPkgId && d.targetPkgId !== 'ALL' ? state.packages.find(p => p.id === d.targetPkgId)?.name : '';
         const target = d.targetPkgId && d.targetPkgId !== 'ALL' ? ` • khusus ${escapeHTML(pkgName || 'paket tertentu')}` : '';
         const days = d.allowedDays?.length ? ` • hari ${d.allowedDays.map(x => DOW_LABELS[x]).join(', ')}` : '';
         return `
-          <div class="promo-strip ${ok ? '' : 'promo-strip-off'}">
+          <div class="promo-strip">
             <span class="promo-chip">−${escapeHTML(promoValueText(d))}</span>
             <div class="min-w-0 flex-1">
               <div class="text-xs font-extrabold leading-tight">${escapeHTML(d.title)}</div>
               <div class="text-[10px] opacity-95 leading-tight">${escapeHTML(d.periodText || 'Penawaran terbatas')}${target}${days}</div>
             </div>
-            <span class="text-[10px] font-extrabold text-right leading-tight">${ok ? '✓ Aktif di<br>tanggalmu' : 'Tidak berlaku<br>di tanggal ini'}</span>
+            <span class="text-[10px] font-extrabold text-right leading-tight">✓ Aktif di<br>tanggalmu</span>
           </div>`;
       }).join('');
       strip.classList.remove('hidden');
@@ -1024,7 +1010,6 @@
       }
       try { localStorage.setItem(BRAND_CACHE_KEY, JSON.stringify({ u: s.logoUrl || '', d: (s.logoDataUrl && s.logoDataUrl.length <= 150000) ? s.logoDataUrl : '', z: s.logoSize || 84 })); } catch (e) {}
 
-      renderPromoBanner();
 
       renderBankOptions();
     }
@@ -1043,10 +1028,10 @@
         const prevName = document.getElementById(`childName_${i}`)?.value || '';
         const prevAge = document.getElementById(`childAge_${i}`)?.value || '';
         html += `
-          <div class="grid grid-cols-12 gap-2 items-center">
-            <span class="col-span-2 sm:col-span-1 text-[11px] font-bold text-[#132A23]">Anak ${i}</span>
-            <input type="text" id="childName_${i}" value="${escapeHTML(prevName)}" maxlength="40" placeholder="Nama panggilan" class="col-span-6 sm:col-span-7 glass-input rounded-xl px-3 py-1.5 text-xs" />
-            <input type="text" id="childAge_${i}" value="${escapeHTML(prevAge)}" maxlength="20" placeholder="Usia (mis: 3 thn)" class="col-span-4 glass-input rounded-xl px-3 py-1.5 text-xs" />
+          <div class="grid grid-cols-[3rem_minmax(0,1fr)_minmax(0,1fr)] gap-2 items-center">
+            <span class="text-[11px] font-bold text-[#132A23]">Anak ${i}</span>
+            <input type="text" id="childName_${i}" value="${escapeHTML(prevName)}" maxlength="40" placeholder="Nama" class="glass-input w-full min-w-0 rounded-xl px-3 py-2 text-xs" />
+            <input type="text" id="childAge_${i}" value="${escapeHTML(prevAge)}" maxlength="20" placeholder="Usia (thn)" class="glass-input w-full min-w-0 rounded-xl px-3 py-2 text-xs" />
           </div>`;
       }
       container.innerHTML = html;
@@ -1056,7 +1041,9 @@
       const year = calDate.getFullYear();
       const month = calDate.getMonth();
       const monthNames = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
-      document.getElementById('calendarMonthLabel').textContent = `${monthNames[month]} ${year}`;
+      const hari = ['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'];
+      const namaHari = selectedDateStr ? hari[new Date(selectedDateStr + 'T00:00:00').getDay()] : '';
+      document.getElementById('calendarMonthLabel').innerHTML = `${monthNames[month]} ${year} <span class="cal-dayname font-normal text-[#5C7C68]">${namaHari}</span>`;
 
       const firstDay = new Date(year, month, 1).getDay();
       const daysInMonth = new Date(year, month + 1, 0).getDate();
@@ -1074,12 +1061,12 @@
         const isSelected = selectedDateStr === iso;
 
         if (isPast) {
-          cells += `<button type="button" disabled class="cal-day cal-day-past">${d}</button>`;
+          cells += `<button type="button" disabled class="cal-day cal-day-past"><span class="cal-num">${d}</span><span class="cal-dot"></span></button>`;
         } else if (isBooked) {
-          cells += `<button type="button" disabled title="Tanggal sudah terisi" class="cal-day cal-day-booked">${d}<span class="text-[8px] leading-none">Penuh</span></button>`;
+          cells += `<button type="button" disabled title="Tanggal sudah terisi" class="cal-day cal-day-booked"><span class="cal-num">${d}</span><span class="cal-dot"></span></button>`;
         } else {
           const partial = (busyTimes[iso] || []).length > 0;
-          cells += `<button type="button" onclick="pickDate('${iso}')" ${partial ? 'title="Sudah ada sesi, masih ada jam kosong"' : ''} class="cal-day cal-day-available ${partial ? 'cal-day-partial' : ''} ${isSelected ? 'cal-day-selected' : ''}">${d}</button>`;
+          cells += `<button type="button" onclick="pickDate('${iso}')" ${partial ? 'title="Sudah ada sesi, masih ada jam kosong"' : ''} class="cal-day cal-day-available ${partial ? 'cal-day-partial' : ''} ${isSelected ? 'cal-day-selected' : ''}"><span class="cal-num">${d}</span><span class="cal-dot"></span></button>`;
         }
       }
       document.getElementById('calendarGrid').innerHTML = cells;
@@ -1124,10 +1111,10 @@
     function durasiList() {
       return [...new Set(state.packages.filter((p) => !p.archived).map(durasiPaket).filter(Boolean))].sort((a, b) => a - b);
     }
-    // Add-on seperti "Tambahan Durasi 1 Jam" ikut memperpanjang sesi.
+    // Hanya add-on yang diberi "Tambah durasi" di dashboard yang memperpanjang sesi.
     function tambahanMenit() {
-      return state.addons.filter((a) => selectedAddonIds.includes(a.id) && /tambah|extra/i.test(a.name) && /durasi|jam/i.test(a.name))
-        .reduce((n, a) => n + durasiMenit(a.name), 0);
+      return state.addons.filter((a) => selectedAddonIds.includes(a.id))
+        .reduce((n, a) => n + (Number(a.durationMin) || 0), 0);
     }
     function menitSelesai() {
       const [h, m] = (document.getElementById('timeStart').value || '').split(':').map(Number);
@@ -1150,6 +1137,7 @@
     function setSession(menit) {
       sessionMin = menit;
       selectedPkgId = ''; // paket disesuaikan dengan lama sesi yang baru
+      selectedAddonIds = selectedAddonIds.filter((id) => !Number(state.addons.find((a) => a.id === id)?.durationMin));
       sessionNotice('');
       syncSession();
       renderPackagesAndAddons();
@@ -1162,8 +1150,11 @@
         el.setAttribute('role', 'status');
         document.getElementById('packagesListContainer').after(el);
       }
-      el.className = text ? 'mt-3.5 rounded-2xl border-2 border-[#132A23] bg-[#FFD84D] text-[#132A23] text-base font-extrabold leading-snug px-4 py-3.5' : 'hidden';
-      el.textContent = text;
+      el.className = text ? 'mt-3.5 rounded-2xl border border-[#C98B5B]/50 bg-[#F8EDE3] text-[#8A4B1F] text-sm leading-relaxed px-4 py-3.5' : 'hidden';
+      const tebal = document.createElement('strong'), miring = document.createElement('em');
+      tebal.textContent = 'Catatan: ';
+      miring.textContent = text.replace(/^Catatan:\s*/, '');
+      el.replaceChildren(...(text ? [tebal, miring] : []));
     }
     function infoSesi(dari = 0) {
       if (!sessionMin) return sessionNotice('');
@@ -1204,7 +1195,7 @@
       const list = busyTimes[selectedDateStr] || [];
       const buf = Number(state.settings.bufferMinutes ?? 60) || 0;
       let html = list.length
-        ? `<div class="text-[11px] text-[#4C6158]">Jam sudah terisi: <strong>${list.map(([s, e]) => `${escapeHTML(s)}–${escapeHTML(e)}`).join(', ')}</strong>${buf ? ` • jeda antar sesi ${buf} menit` : ''}</div>`
+        ? `<div class="text-xs text-[#4C6158]">Jadwal yang sudah terisi:</div><div class="flex flex-wrap gap-1.5 mt-1.5">${list.map(([s, e]) => `<span class="jam-terisi">${escapeHTML(s.replace(':', '.'))} – ${escapeHTML(e.replace(':', '.'))}</span>`).join('')}</div>${buf && list.some((x) => x[2] === 'b') ? `<div class="text-xs text-[#8A4B1F] mt-2"><strong>Catatan:</strong> <em>beri jeda ${buf} menit dari sesi yang sudah ada.</em></div>` : ''}`
         : '<div class="text-[11px] text-[#5C7C68]">Belum ada sesi di tanggal ini, semua jam tersedia.</div>';
       const conflict = timeConflictMessage(selectedDateStr, document.getElementById('timeStart').value, document.getElementById('timeEnd').value);
       if (conflict) html += `<div class="text-[11px] font-bold text-red-700 mt-1">${escapeHTML(conflict)}</div>`;
@@ -1297,6 +1288,16 @@
       selectedAddonIds = selectedAddonIds.includes(id) ? selectedAddonIds.filter(x => x !== id) : [...selectedAddonIds, id];
       const sebelum = document.getElementById('timeEnd').value;
       syncSession();
+      const ts = document.getElementById('timeStart').value, te = document.getElementById('timeEnd').value;
+      const bentrok = sessionMin && selectedAddonIds.includes(id) && tambahanMenit() && te !== sebelum
+        ? (menitSelesai() >= 1440 ? 'Sesi akan melewati tengah malam.' : timeConflictMessage(selectedDateStr, ts, te)) : '';
+      if (bentrok) {
+        selectedAddonIds = selectedAddonIds.filter((x) => x !== id);
+        syncSession();
+        alert(`Tambahan jam belum bisa dipilih. ${bentrok}`);
+        renderPackagesAndAddons();
+        return;
+      }
       if (document.getElementById('timeEnd').value !== sebelum) infoSesi();
       renderPackagesAndAddons();
     }
@@ -2183,7 +2184,6 @@
       d[key] = key === 'value' ? Math.max(0, Number(val) || 0) : key === 'enabled' ? Boolean(val) : String(val);
       markDirty();
       if (key === 'enabled' || key === 'type') renderAdminPromos();
-      renderPromoBanner();
     }
 
     function togglePromoDay(i, dow, on) {
@@ -2221,8 +2221,7 @@
       const d = state.discounts[i];
       if (!d || !confirm(`Hapus promo "${d.title}"?`)) return;
       state.discounts.splice(i, 1);
-      markDirty(); renderAdminPromos(); renderPromoBanner();
-    }
+      markDirty(); renderAdminPromos();    }
 
     const BOOKING_STATUSES = ['Menunggu DP', 'Terjadwal', 'Selesai', 'Dibatalkan'];
     const PAYMENT_STATUSES = ['Belum bayar', 'DP', 'Lunas'];
@@ -2729,8 +2728,7 @@
 
     function rerenderAdminLists() {
       renderAdminPackagesAndTypes(); renderAdminAddons(); renderAdminPromos();
-      renderSessionTypesDropdown(); renderPackagesAndAddons(); renderPromoBanner();
-    }
+      renderSessionTypesDropdown(); renderPackagesAndAddons();    }
 
     function reorderState(key, order) {
       const arr = state[key];
@@ -2871,6 +2869,10 @@
           <div class="flex items-center gap-2 flex-wrap">
             <label class="text-[10px] font-bold text-[#5C7C68] flex items-center gap-1.5">Harga +Rp
               <input type="number" min="0" value="${Number(a.price) || 0}" oninput="updateAddon(${i}, 'price', this.value)" class="glass-input w-32 rounded-lg px-2.5 py-1.5 text-xs" /></label>
+            <label class="text-[10px] font-bold text-[#5C7C68] flex items-center gap-1.5">Tambah durasi
+              <select onchange="updateAddon(${i}, 'durationMin', this.value)" class="glass-input rounded-lg px-2.5 py-1.5 text-xs">
+                ${[0, 30, 60, 90, 120].map((n) => `<option value="${n}" ${n === (Number(a.durationMin) || 0) ? 'selected' : ''}>${n ? '+' + labelDurasi(n) : 'Tidak menambah jam'}</option>`).join('')}
+              </select></label>
             <label class="flex items-center gap-1.5 text-[11px] font-bold text-[#132A23]">
               <input type="checkbox" ${a.active ? 'checked' : ''} onchange="updateAddon(${i}, 'active', this.checked)" class="accent-[#132A23] w-4 h-4" /> Tampilkan di form</label>
             <button type="button" onclick="deleteAddon(${i})" class="text-red-600 font-bold ml-auto">Hapus</button>
@@ -2891,7 +2893,7 @@
     function updateAddon(i, key, val) {
       const a = state.addons[i];
       if (!a) return;
-      a[key] = (key === 'price' || key === 'discountValue') ? Math.max(0, Number(val) || 0)
+      a[key] = (key === 'price' || key === 'discountValue' || key === 'durationMin') ? Math.max(0, Number(val) || 0)
         : key === 'active' ? Boolean(val)
         : key === 'discountType' ? (val === 'nominal' ? 'nominal' : 'percent')
         : String(val);
