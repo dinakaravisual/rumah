@@ -10,6 +10,11 @@ import { checkFormToken, turnstileEnabled, verifyTurnstile } from '../lib/token.
 const escapeTg = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const note = (v) => { const t = String(v || '').replace(/^'/, '').trim(); return t && t !== '-'; };
 
+// "1. Sekar (3), 2. Bima (5 bulan)" menjadi satu baris per anak; angka saja dianggap tahun.
+const childLines = (v) => String(v || '').replace(/^'/, '').split(/,\s*(?=\d+\.\s)/)
+  .map((x) => x.replace(/\((\d+(?:[.,]\d+)?)\)$/, '($1 thn)'))
+  .map((x) => `   ${escapeTg(x)}`).join('\n');
+
 async function notifyTelegram(text, replyMarkup) {
   const { TELEGRAM_BOT_TOKEN: token, TELEGRAM_CHAT_ID: chat } = process.env;
   if (!token || !chat) return;
@@ -181,6 +186,7 @@ export default async function handler(req, res) {
     `📅 <b>Jadwal:</b> ${escapeTg(sessionDate)} (${escapeTg(timeStart)} - ${escapeTg(timeEnd)})`,
     `📍 <b>Lokasi:</b> ${escapeTg(location)}`,
     `👨‍👩‍👧 <b>Peserta:</b> ${booking.totalPeople} orang (${children} anak)`,
+    children > 0 && note(booking.childrenDetails) ? `👶 <b>Nama & umur anak:</b>\n${childLines(booking.childrenDetails)}` : null,
     `📦 <b>Paket:</b> ${escapeTg(quote.pkg.name)}`,
     `➕ <b>Add-Ons:</b> ${escapeTg(addonsText)}`,
     quote.extraFee > 0 ? `👥 <b>Peserta tambahan:</b> ${quote.extraPeople} orang × Rp ${quote.extraUnit.toLocaleString('id-ID')} = Rp ${quote.extraFee.toLocaleString('id-ID')}` : null,
