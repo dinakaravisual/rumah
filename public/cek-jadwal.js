@@ -92,7 +92,7 @@
     for (let d = 1; d <= new Date(y, m + 1, 0).getDate(); d++) {
       const iso = isoOf(y, m, d), past = iso < today, st = past ? '' : status(iso);
       const note = { free: 'tersedia', partial: 'sebagian terisi', full: 'penuh' }[st] || 'sudah lewat';
-      cells += `<button type="button" class="jd-day${iso === selected ? ' jd-selected' : ''}${iso === today ? ' jd-today' : ''}" data-date="${iso}" ${past ? 'disabled' : ''} aria-pressed="${iso === selected}" aria-label="${d} ${BULAN[m]} ${y}, ${note}"><span class="jd-num">${d}</span><span class="jd-dot${st ? ' jd-' + st : ''}"></span></button>`;
+      cells += `<button type="button" class="jd-day${iso === selected ? ' jd-selected' : ''}${iso === today ? ' jd-today' : ''}${st ? ' jd-s-' + st : ''}" data-date="${iso}" ${past ? 'disabled' : ''} aria-pressed="${iso === selected}" aria-label="${d} ${BULAN[m]} ${y}, ${note}"><span class="jd-num">${d}</span><span class="jd-dot${st && st !== 'free' ? ' jd-' + st : ''}"></span></button>`;
     }
 
     cells += '<div></div>'.repeat(42 - new Date(y, m, 1).getDay() - new Date(y, m + 1, 0).getDate());
@@ -106,7 +106,6 @@
       </div>
       <div class="jd-grid">${cells}</div>
       <div class="jd-legend">
-        <span><i class="jd-dot jd-free"></i>Tersedia</span>
         <span><i class="jd-dot jd-partial"></i>Sebagian terisi</span>
         <span><i class="jd-dot jd-full"></i>Penuh</span>
       </div>`;
@@ -118,7 +117,7 @@
     const full = status(selected) === 'full';
     const busy = (data.busyTimes[selected] || []).map(([s, e]) => `<span class="jd-chip">${jam(s)} – ${jam(e)}</span>`).join('');
     const info = full ? '<p><b>Tanggal ini sudah penuh.</b> Silakan pilih tanggal lain.</p>'
-      : busy ? `<p>Jadwal yang sudah terisi:</p><div class="jd-chips">${busy}</div>`
+      : busy ? `<p>Jadwal yang sudah terisi:</p><div class="jd-chips">${busy}</div>${data.buffer && data.busyTimes[selected].some((x) => x[2] === 'b') ? `<p class="jd-note"><strong>Catatan:</strong> <em>beri jeda ${data.buffer} menit dari sesi yang sudah ada.</em></p>` : ''}`
         : '<p>Belum ada jadwal, semua jam tersedia.</p>';
     const off = full ? ' disabled' : '';
     const options = (value) => TIMES.map((t) => `<option value="${t}"${t === value ? ' selected' : ''}>${jam(t)}</option>`).join('');
@@ -212,7 +211,9 @@
     });
 
     dialog.addEventListener('cancel', (e) => { e.preventDefault(); close(); }); // tombol Esc
-    dialog.addEventListener('close', () => document.documentElement.classList.remove('jd-lock'));
+    // Latar tidak ikut bergeser saat area gelap digeser. Sengaja tidak mengunci <html>: di HP bisa membuat halaman macet.
+    dialog.addEventListener('touchmove', (e) => { if (e.target === dialog) e.preventDefault(); }, { passive: false });
+    window.addEventListener('pagehide', () => { dialog.classList.remove('jd-closing'); dialog.close(); });
   }
 
   trigger.addEventListener('click', () => {
@@ -221,7 +222,6 @@
     if (!selected || selected < today) selected = today;
     const [y, m] = selected.split('-').map(Number);
     view = new Date(y, m - 1, 1);
-    document.documentElement.classList.add('jd-lock');
     dialog.showModal();
     if (data) render();
     load(); // selalu ambil data terbaru setiap pop-up dibuka

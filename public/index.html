@@ -325,6 +325,34 @@
       .testi-card { min-height: 280px; }
       .testi-card.is-expanded { min-height: 360px; }
     }
+    /* Dashboard: kartu testimoni buka/tutup + urutkan */
+    .ta-card .ta-head { display: flex; align-items: center; gap: 0.45rem; }
+    .ta-handle { border: 0; background: none; cursor: grab; font-size: 1.2rem; color: var(--text-muted); padding: 0.55rem 0.35rem; touch-action: none; user-select: none; -webkit-user-select: none; }
+    .ta-title { flex: 1; min-width: 0; display: flex; align-items: center; gap: 0.6rem; border: 0; background: none; padding: 0; text-align: left; cursor: pointer; font: inherit; color: var(--forest-950); }
+    .ta-thumb { width: 40px; height: 40px; border-radius: 10px; object-fit: cover; background: var(--forest-50); flex-shrink: 0; }
+    .ta-text { flex: 1; min-width: 0; }
+    .ta-text strong, .ta-text small { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .ta-text strong { font-size: 0.82rem; }
+    .ta-text small { font-size: 0.72rem; color: var(--text-muted); }
+    .ta-chev { transition: transform 0.25s; color: var(--forest-700); }
+    .ta-card.is-open .ta-chev { transform: rotate(180deg); }
+    .ta-arrows { display: flex; flex-direction: column; gap: 2px; }
+    .ta-arrows button { border: 1px solid var(--border-soft); background: #FFFFFF; border-radius: 6px; font-size: 0.55rem; line-height: 1; padding: 0.28rem 0.4rem; cursor: pointer; color: var(--forest-900); }
+    .ta-arrows button:disabled { opacity: 0.3; cursor: default; }
+    .ta-body { display: none; margin-top: 0.8rem; }
+    .ta-card.is-open .ta-body { display: block; animation: taOpen 0.25s ease; }
+    .is-sorting .ta-card .ta-body { display: none; }
+    .is-sorting .ta-card { transition: transform 0.22s cubic-bezier(.2,.8,.2,1); }
+    .is-sorting .ta-card.is-dragging { transition: box-shadow 0.2s; position: relative; z-index: 5; background: #FFFFFF; box-shadow: 0 14px 30px rgba(20, 40, 30, 0.22); }
+    .is-sorting .ta-card.is-dropping { transition: transform 0.2s ease, box-shadow 0.2s; box-shadow: 0 4px 10px rgba(20, 40, 30, 0.1); }
+    .is-sorting .ta-handle { cursor: grabbing; }
+    .ta-preview { margin: -0.2rem 0 0.9rem; }
+    .ta-preview img { display: block; width: 100%; max-height: 220px; object-fit: contain; border-radius: 10px; background: var(--forest-50); margin-bottom: 0.35rem; }
+    .ta-preview:not([data-state="ok"]) img { display: none; }
+    .ta-preview small { font-size: 0.74rem; font-weight: 700; color: var(--text-muted); }
+    .ta-preview[data-state="ok"] small { color: #1E7A46; }
+    .ta-preview[data-state="bad"] small { color: #B42318; }
+    @keyframes taOpen { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
   </style>
   <link rel="stylesheet" href="/testimoni-slider.css" />
   <link rel="stylesheet" href="/cek-jadwal.css" />
@@ -1030,37 +1058,200 @@
       renderAdminHighlights();
     }
 
+    // Kartu testimoni di dashboard: bisa dibuka/tutup dan diurutkan (seret atau tombol panah).
+    const openTesti = new Set();
+
+    // Simpan isian yang sedang diketik ke state agar tidak hilang saat daftar digambar ulang.
+    function collectTestimonials() {
+      state.testimonials.forEach((t, i) => {
+        ['family', 'session', 'photo', 'quote'].forEach(k => {
+          const el = document.getElementById(`testi-${k}-${i}`);
+          if (el) t[k] = el.value;
+        });
+      });
+    }
+
     function renderAdminTestimonials() {
       const wrap = document.getElementById('admin-testimonials-list');
-      wrap.innerHTML = state.testimonials.map((t, i) => `
-        <div class="form-card">
-          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.5rem;">
-            <span class="form-label" style="margin:0;">Testimoni #${i + 1}</span>
+      const last = state.testimonials.length - 1;
+      wrap.innerHTML = state.testimonials.map((t, i) => {
+        const open = openTesti.has(t);
+        return `
+        <div class="form-card ta-card${open ? ' is-open' : ''}" data-i="${i}">
+          <div class="ta-head">
+            <button type="button" class="ta-handle" aria-label="Seret untuk mengubah urutan" title="Seret untuk mengubah urutan">⠿</button>
+            <button type="button" class="ta-title" aria-expanded="${open}" onclick="toggleTestimonialItem(${i})">
+              <img class="ta-thumb" alt="" />
+              <span class="ta-text"><strong>${i + 1}. ${escapeHtml(t.family) || 'Tanpa nama'}</strong><small>${escapeHtml(t.session)}</small></span>
+              <span class="ta-chev" aria-hidden="true">▾</span>
+            </button>
+            <span class="ta-arrows">
+              <button type="button" aria-label="Naikkan" onclick="moveTestimonialItem(${i}, -1)" ${i === 0 ? 'disabled' : ''}>▲</button>
+              <button type="button" aria-label="Turunkan" onclick="moveTestimonialItem(${i}, 1)" ${i === last ? 'disabled' : ''}>▼</button>
+            </span>
+          </div>
+          <div class="ta-body">
+            <label class="form-label">Nama Keluarga</label>
+            <input type="text" class="form-input" id="testi-family-${i}" value="${escapeHtml(t.family)}" />
+            <label class="form-label">Keterangan Sesi / Lokasi</label>
+            <input type="text" class="form-input" id="testi-session-${i}" value="${escapeHtml(t.session)}" />
+            <label class="form-label">Foto Keluarga (tempel link Google Drive atau URL gambar https)</label>
+            <input type="text" class="form-input" id="testi-photo-${i}" value="${escapeHtml(t.photo)}" oninput="checkTestiPhoto(${i})" />
+            <div class="ta-preview"><img alt="Preview foto" /><small aria-live="polite"></small></div>
+            <label class="form-label">Isi Kutipan Testimoni</label>
+            <textarea class="form-textarea" id="testi-quote-${i}">${escapeHtml(t.quote)}</textarea>
             <button type="button" class="btn-danger-sm" onclick="removeTestimonialItem(${i})">Hapus</button>
           </div>
-          <label class="form-label">Nama Keluarga</label>
-          <input type="text" class="form-input" id="testi-family-${i}" value="${escapeHtml(t.family)}" />
-          <label class="form-label">Keterangan Sesi / Lokasi</label>
-          <input type="text" class="form-input" id="testi-session-${i}" value="${escapeHtml(t.session)}" />
-          <label class="form-label">Foto Keluarga (tempel link Google Drive atau URL gambar https)</label>
-          <input type="text" class="form-input" id="testi-photo-${i}" value="${escapeHtml(t.photo)}" />
-          <label class="form-label">Isi Kutipan Testimoni</label>
-          <textarea class="form-textarea" id="testi-quote-${i}">${escapeHtml(t.quote)}</textarea>
-        </div>
-      `).join('');
+        </div>`;
+      }).join('');
+      wrap.querySelectorAll('.ta-handle').forEach(h => h.addEventListener('pointerdown', startTestiDrag));
+      state.testimonials.forEach((_, i) => checkTestiPhoto(i));
+    }
+
+    function toggleTestimonialItem(idx) {
+      const t = state.testimonials[idx];
+      const card = document.querySelector(`.ta-card[data-i="${idx}"]`);
+      const open = !openTesti.has(t);
+      openTesti[open ? 'add' : 'delete'](t);
+      card.classList.toggle('is-open', open);
+      card.querySelector('.ta-title').setAttribute('aria-expanded', open);
+    }
+
+    // Cek link foto: tampilkan gambarnya dan beri tahu apakah linknya benar.
+    function checkTestiPhoto(i) {
+      const input = document.getElementById(`testi-photo-${i}`);
+      const box = input && input.nextElementSibling;
+      if (!box) return;
+      const img = box.querySelector('img');
+      const note = box.querySelector('small');
+      const thumb = input.closest('.ta-card').querySelector('.ta-thumb');
+      const show = (state_, text) => { box.dataset.state = state_; note.textContent = text; };
+      const url = safeImg(input.value, '');
+      img.onload = img.onerror = null;
+      if (!url) {
+        img.removeAttribute('src'); thumb.removeAttribute('src');
+        return show('bad', input.value.trim() ? '✗ Link salah: harus diawali https://' : 'Belum ada link foto.');
+      }
+      show('wait', 'Memeriksa link…');
+      img.onload = () => show('ok', '✓ Link benar, foto berhasil tampil.');
+      img.onerror = () => (thumb.removeAttribute('src'), show('bad', '✗ Foto tidak bisa dimuat. Cek linknya; untuk Google Drive, akses harus "Siapa saja yang memiliki link".'));
+      img.src = url;
+      thumb.src = url;
+    }
+
+    // Geser halus kartu dari posisi lama ke posisi baru setelah urutan berubah.
+    function moveTestimonialItem(idx, dir) {
+      const to = idx + dir;
+      if (to < 0 || to >= state.testimonials.length) return;
+      collectTestimonials();
+      const wrap = document.getElementById('admin-testimonials-list');
+      const before = new Map([...wrap.children].map((c, i) => [state.testimonials[i], c.offsetTop]));
+      const [item] = state.testimonials.splice(idx, 1);
+      state.testimonials.splice(to, 0, item);
+      renderAdminTestimonials();
+      [...wrap.children].forEach((c, i) => {
+        const dy = before.get(state.testimonials[i]) - c.offsetTop;
+        if (dy && c.animate) c.animate([{ transform: `translateY(${dy}px)` }, { transform: 'none' }], { duration: 260, easing: 'cubic-bezier(.2,.8,.2,1)' });
+      });
+      showToast('Urutan diubah. Klik "Simpan Semua Testimoni".');
+    }
+
+    // Pointer events (bukan drag bawaan HTML5) supaya bisa dipakai di layar sentuh, termasuk iPhone.
+    // Kartu mengikuti jari/kursor; kartu lain bergeser memberi tempat.
+    let testiDragging = false;
+    function startTestiDrag(e) {
+      if (e.button || testiDragging) return;
+      e.preventDefault();
+      testiDragging = true;
+      const card = e.target.closest('.ta-card');
+      const wrap = card.parentNode;
+      let scroller = wrap.parentElement;
+      while (scroller && !(scroller.scrollHeight > scroller.clientHeight && /auto|scroll/.test(getComputedStyle(scroller).overflowY))) {
+        scroller = scroller.parentElement;
+      }
+      const cards = [...wrap.children];
+      const from = cards.indexOf(card);
+      const oldTop = card.getBoundingClientRect().top;
+      const grab = e.clientY - oldTop;
+      wrap.classList.add('is-sorting');   // semua kartu diringkas selama diseret
+      // Jaga kartu tetap di bawah jari walau kartu lain yang terbuka ikut diringkas.
+      if (scroller) scroller.scrollTop += card.getBoundingClientRect().top - oldTop;
+      const gapLeft = oldTop - card.getBoundingClientRect().top;
+      if (gapLeft > 0) wrap.style.paddingTop = gapLeft + 'px';
+      card.classList.add('is-dragging');
+      const wrapTop = wrap.getBoundingClientRect().top;
+      const slots = cards.map(c => { const r = c.getBoundingClientRect(); return { top: r.top - wrapTop, h: r.height }; });
+      const h = slots[from].h;
+      const step = cards.length > 1 ? slots[1].top - slots[0].top : h;
+      const last = slots[cards.length - 1];
+      let y = e.clientY, to = from, frame;
+
+      const autoScroll = () => {
+        if (scroller) {
+          const r = scroller.getBoundingClientRect();
+          const edge = 70;
+          if (y < r.top + edge) scroller.scrollTop -= Math.min(14, (r.top + edge - y) / 5);
+          else if (y > r.bottom - edge) scroller.scrollTop += Math.min(14, (y - r.bottom + edge) / 5);
+        }
+      };
+      // Posisi kartu yang diseret dan kartu lain, mengikuti posisi jari terakhir.
+      const place = () => {
+        const top = Math.max(slots[0].top - 8, Math.min(y - grab - wrap.getBoundingClientRect().top, last.top + last.h - h + 8));
+        card.style.transform = `translateY(${top - slots[from].top}px) scale(1.02)`;
+        const mid = top + h / 2;
+        to = slots.filter((s_, i) => i !== from && s_.top + s_.h / 2 < mid).length;
+        cards.forEach((c, i) => {
+          if (c === card) return;
+          const shift = i > from && i <= to ? -step : i < from && i >= to ? step : 0;
+          c.style.transform = shift ? `translateY(${shift}px)` : '';
+        });
+      };
+      const tick = () => { autoScroll(); place(); frame = requestAnimationFrame(tick); };
+      frame = requestAnimationFrame(tick);
+
+      const move = ev => { y = ev.clientY; };
+      const end = ev => {
+        if (ev.type === 'pointerup') y = ev.clientY;
+        place();   // geseran cepat bisa selesai sebelum frame berikutnya
+        window.removeEventListener('pointermove', move);
+        window.removeEventListener('pointerup', end);
+        window.removeEventListener('pointercancel', end);
+        cancelAnimationFrame(frame);
+        const target = to > from ? slots[to].top + slots[to].h - h : slots[to].top;
+        card.classList.add('is-dropping');
+        card.style.transform = `translateY(${target - slots[from].top}px)`;
+        setTimeout(() => {
+          testiDragging = false;
+          wrap.classList.remove('is-sorting');
+          wrap.style.paddingTop = '';
+          collectTestimonials();
+          const [item] = state.testimonials.splice(from, 1);
+          state.testimonials.splice(to, 0, item);
+          renderAdminTestimonials();
+          if (to !== from) showToast('Urutan diubah. Klik "Simpan Semua Testimoni".');
+        }, 220);
+      };
+      window.addEventListener('pointermove', move);
+      window.addEventListener('pointerup', end);
+      window.addEventListener('pointercancel', end);
     }
 
     function addTestimonialItem() {
-      state.testimonials.push({
+      if (state.testimonials.length >= 12) return showToast('Maksimal 12 testimoni.');
+      collectTestimonials();
+      const item = {
         family: 'Keluarga Baru',
         session: 'Sesi di Rumah • Yogyakarta',
         photo: 'https://images.unsplash.com/photo-1511895426328-dc8714191300?auto=format&fit=crop&w=900&q=80',
         quote: '"Tuliskan cerita hangat dari keluarga di sini."'
-      });
+      };
+      state.testimonials.push(item);
+      openTesti.add(item);
       renderAdminTestimonials();
     }
 
     function removeTestimonialItem(idx) {
+      collectTestimonials();
       state.testimonials.splice(idx, 1);
       renderAdminTestimonials();
     }

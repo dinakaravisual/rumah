@@ -26,7 +26,6 @@ button.btn-secondary.jd-trigger { font-family: var(--sans); cursor: pointer; lin
 @keyframes jd-next { from { opacity: 0; transform: translateX(24px); } }
 @keyframes jd-prev { from { opacity: 0; transform: translateX(-24px); } }
 @media (prefers-reduced-motion: reduce) { .jd-dialog, .jd-dialog *, .jd-dialog::backdrop { animation: none !important; transition: none !important; } }
-html.jd-lock { overflow: hidden; }
 
 .jd-dialog button { font-family: var(--sans); color: inherit; cursor: pointer; }
 .jd-dialog button:disabled { cursor: default; }
@@ -104,3 +103,10 @@ html.jd-lock { overflow: hidden; }
 .jd-dialog .jd-dur button:disabled { opacity: 0.45; }
 .jd-custom output { display: block; margin-top: 3px; padding: 0.45rem 0.6rem; border-radius: 10px; background: rgba(28, 53, 40, 0.09); font-size: 0.85rem; font-weight: 700; color: var(--text-main); }
 .jd-info { height: 48px; }
+
+/* Lingkaran tanggal terpilih mengikuti status jadwal */
+.jd-day.jd-selected.jd-s-partial .jd-num { background: #D97706; box-shadow: none; }
+.jd-day.jd-selected.jd-s-full .jd-num { background: #C9453F; box-shadow: none; }
+.jd-info { height: 82px; }
+.jd-note { margin-top: 0.4rem; color: #8A4B1F; }
+.jd-dialog { height: min(750px, calc(100dvh - 24px)); }
