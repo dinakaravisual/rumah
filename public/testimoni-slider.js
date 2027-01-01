@@ -1,4 +1,5 @@
-/* Slider testimoni infinite loop + animasi fade-in (kompatibel Chrome, Edge, Firefox, Safari). */
+/* Slider testimoni infinite loop halus (Desktop) + interaksi tap/keyboard ringan (HP).
+   Kompatibel Chrome, Edge, Firefox, Safari (macOS & iOS), Samsung Internet, Android. */
 (function () {
   'use strict';
 
@@ -18,7 +19,8 @@
     var targets = document.querySelectorAll('header, main > section, section, footer');
     if (!targets.length) return;
 
-    var io = ('IntersectionObserver' in window)
+    var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var io = (!reduced && 'IntersectionObserver' in window)
       ? new IntersectionObserver(function (entries) {
           entries.forEach(function (entry) {
             if (entry.isIntersecting) {
@@ -32,7 +34,7 @@
     targets.forEach(function (el, idx) {
       if (el.closest('[role="dialog"]') || el.hidden || el.classList.contains('dina-reveal')) return;
       el.classList.add('dina-reveal');
-      if (idx < 2 || !io) {
+      if (reduced || idx < 2 || !io) {
         requestAnimationFrame(function () {
           el.classList.add('is-visible');
         });
@@ -53,15 +55,16 @@
     initPageFadeIn();
   }
 
-  /* 2. Slider testimoni infinite loop dengan sub-pixel accumulator untuk Chrome & Edge */
+  /* 2. Slider testimoni desktop + interaksi fixed-kotak -> expand di HP */
   var row = document.getElementById('render-testimonials');
   if (!row) return;
 
   var desktop = window.matchMedia('(min-width: 961px)');
-  var SPEED_PX_PER_SEC = typeof window.TESTI_LOOP_SPEED === 'number' ? window.TESTI_LOOP_SPEED : 30;
+  var reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  var SPEED_PX_PER_SEC = typeof window.TESTI_LOOP_SPEED === 'number' ? window.TESTI_LOOP_SPEED : 28;
 
-  var controls, prevBtn, nextBtn, playBtn;
-  var rafId = 0, lastTs = 0, loopWidth = 0, baseCount = 0, renderTimer = 0;
+  var controls, playBtn;
+  var rafId = 0, glideId = 0, lastTs = 0, loopWidth = 0, baseCardStep = 260, baseCount = 0, renderTimer = 0;
   var scrollAcc = 0;
   var userPaused = false, hovering = false, dragging = false, rebuilding = false;
 
@@ -85,8 +88,6 @@
     '<button type="button" class="testi-btn testi-play" data-play="1" aria-label="Jeda geser otomatis">' + ICON_PAUSE + '</button>';
   row.parentNode.insertBefore(controls, row.nextSibling);
 
-  prevBtn = controls.querySelector('[data-dir="-1"]');
-  nextBtn = controls.querySelector('[data-dir="1"]');
   playBtn = controls.querySelector('[data-play]');
 
   var observer = new MutationObserver(function () {
@@ -97,7 +98,7 @@
       row.scrollLeft = 0;
       setupLoop();
       initPageFadeIn();
-    }, 120);
+    }, 100);
   });
 
   function observeRow() {
@@ -118,91 +119,120 @@
     return parseFloat(cs.columnGap || cs.gap) || 18.4;
   }
 
-  function measureLoopWidth() {
+  function measureBaseMetrics() {
     var list = realCards();
-    if (!list.length) return 0;
+    if (!list.length) return { total: 0, step: 260 };
     var g = gapPx();
-    var sum = 0;
-    for (var i = 0; i < list.length; i++) {
-      var w = list[i].getBoundingClientRect().width || list[i].offsetWidth;
-      sum += w + g;
+    var widths = list.map(function (el) { return el.getBoundingClientRect().width || el.offsetWidth; });
+    widths.sort(function (a, b) { return a - b; });
+    // Gunakan lebar kartu normal (median/terkecil) agar hover sementara tidak merusak perhitungan loopWidth
+    var normalW = widths[0] || 240;
+    return {
+      total: (normalW + g) * list.length,
+      step: normalW + g
+    };
+  }
+
+  function wrapPos(val) {
+    if (loopWidth > 0) {
+      while (val >= loopWidth) val -= loopWidth;
+      while (val < 0) val += loopWidth;
     }
-    return sum;
+    return val;
   }
 
   function applyScrollPos(val) {
-    scrollAcc = val;
-    if (loopWidth > 0) {
-      while (scrollAcc >= loopWidth) scrollAcc -= loopWidth;
-      while (scrollAcc < 0) scrollAcc += loopWidth;
+    scrollAcc = wrapPos(val);
+    // Gunakan nilai sub-pixel langsung (tanpa Math.round) agar halus di layar 60Hz–144Hz & Retina
+    row.scrollLeft = scrollAcc;
+  }
+
+  function cancelGlide() {
+    if (glideId) {
+      cancelAnimationFrame(glideId);
+      glideId = 0;
     }
-    row.scrollLeft = Math.round(scrollAcc);
+  }
+
+  function glideBy(delta, durationMs) {
+    if (!delta || !desktop.matches || loopWidth <= 0) return;
+    cancelGlide();
+    if (reducedMotion.matches) {
+      applyScrollPos(scrollAcc + delta);
+      return;
+    }
+    var start = scrollAcc;
+    var t0 = performance.now();
+    var dur = durationMs || 280;
+    function frame(now) {
+      var p = Math.min(1, (now - t0) / dur);
+      var ease = 1 - Math.pow(1 - p, 3);
+      applyScrollPos(start + delta * ease);
+      if (p < 1) glideId = requestAnimationFrame(frame);
+      else glideId = 0;
+    }
+    glideId = requestAnimationFrame(frame);
+  }
+
+  /* Deteksi apakah teks kutipan di dalam kartu desktop perlu scrollbar & pantau posisi akhir scroll */
+  function syncCardScrollState(card) {
+    if (!card || !desktop.matches) return;
+    var box = card.querySelector('.testi-quote-box');
+    if (!box) return;
+    var hasOverflow = box.scrollHeight > box.clientHeight + 6;
+    card.classList.toggle('has-scroll', hasOverflow);
+    var atEnd = !hasOverflow || (box.scrollTop + box.clientHeight >= box.scrollHeight - 6);
+    card.classList.toggle('is-scrolled-end', atEnd);
   }
 
   function ensureHoveredCardVisible(card) {
     if (!card || !desktop.matches || dragging) return;
     setTimeout(function () {
+      if (!card.matches(':hover') && !card.matches(':focus-within') && !card.classList.contains('is-expanded')) return;
+      syncCardScrollState(card);
       var rowRect = row.getBoundingClientRect();
       var cardRect = card.getBoundingClientRect();
-      var safeRight = rowRect.right - 76;
-      var safeLeft = rowRect.left + 76;
+      var safeRight = rowRect.right - 74;
+      var safeLeft = rowRect.left + 74;
 
       if (cardRect.right > safeRight) {
-        applyScrollPos(scrollAcc + (cardRect.right - safeRight) + 12);
+        glideBy((cardRect.right - safeRight) + 12, 260);
       } else if (cardRect.left < safeLeft) {
-        applyScrollPos(scrollAcc - (safeLeft - cardRect.left) - 12);
+        glideBy(-(safeLeft - cardRect.left) - 12, 260);
       }
-    }, 120);
+    }, 170);
   }
 
-  function setupLoop() {
-    if (rebuilding) return;
-    rebuilding = true;
-    observer.disconnect();
-    clearClones();
-
-    var list = realCards();
-    baseCount = list.length;
-
-    if (!desktop.matches || baseCount < 2) {
-      controls.hidden = true;
-      row.classList.toggle('is-short', baseCount <= 1);
-      loopWidth = 0;
-      scrollAcc = 0;
-      rebuilding = false;
-      observeRow();
-      return;
+  function stopStream() {
+    if (rafId) {
+      cancelAnimationFrame(rafId);
+      rafId = 0;
     }
-
-    row.classList.remove('is-short');
-    controls.hidden = false;
-
-    var frag = document.createDocumentFragment();
-    for (var i = 0; i < baseCount; i++) {
-      var clone = list[i].cloneNode(true);
-      clone.setAttribute('data-testi-clone', '1');
-      clone.setAttribute('aria-hidden', 'true');
-      frag.appendChild(clone);
-    }
-    row.appendChild(frag);
-
-    loopWidth = measureLoopWidth();
-    applyScrollPos(row.scrollLeft);
-
-    rebuilding = false;
-    observeRow();
+    lastTs = 0;
   }
 
   function canStream() {
-    return SPEED_PX_PER_SEC > 0 && desktop.matches && loopWidth > 0 && !userPaused && !hovering && !dragging && !document.hidden;
+    return SPEED_PX_PER_SEC > 0 &&
+      desktop.matches &&
+      !reducedMotion.matches &&
+      loopWidth > 0 &&
+      !userPaused &&
+      !hovering &&
+      !dragging &&
+      !glideId &&
+      !document.hidden;
   }
 
   function stepFrame(ts) {
+    if (!desktop.matches || reducedMotion.matches || document.hidden || userPaused) {
+      stopStream();
+      return;
+    }
     if (!lastTs) lastTs = ts;
-    var dt = Math.min(0.05, (ts - lastTs) / 1000);
+    var dt = Math.min(0.05, Math.max(0, (ts - lastTs) / 1000));
     lastTs = ts;
 
-    if (loopWidth <= 0 && desktop.matches && realCards().length >= 2 && !rebuilding) {
+    if (loopWidth <= 0 && realCards().length >= 2 && !rebuilding) {
       setupLoop();
     }
 
@@ -214,9 +244,55 @@
   }
 
   function startStream() {
-    if (rafId) return;
+    if (rafId || !desktop.matches || reducedMotion.matches || userPaused || document.hidden || loopWidth <= 0) return;
     lastTs = 0;
     rafId = requestAnimationFrame(stepFrame);
+  }
+
+  function setupLoop() {
+    if (rebuilding) return;
+    rebuilding = true;
+    cancelGlide();
+    observer.disconnect();
+    clearClones();
+
+    var list = realCards();
+    baseCount = list.length;
+
+    if (!desktop.matches || baseCount < 2) {
+      stopStream();
+      controls.hidden = true;
+      row.classList.toggle('is-short', desktop.matches && baseCount <= 1);
+      loopWidth = 0;
+      scrollAcc = 0;
+      row.scrollLeft = 0;
+      rebuilding = false;
+      observeRow();
+      return;
+    }
+
+    row.classList.remove('is-short');
+    controls.hidden = false;
+
+    var frag = document.createDocumentFragment();
+    for (var i = 0; i < baseCount; i++) {
+      var clone = list[i].cloneNode(true);
+      clone.classList.remove('is-expanded', 'has-scroll', 'is-scrolled-end');
+      clone.setAttribute('data-testi-clone', '1');
+      clone.setAttribute('aria-hidden', 'true');
+      clone.setAttribute('tabindex', '-1');
+      frag.appendChild(clone);
+    }
+    row.appendChild(frag);
+
+    var m = measureBaseMetrics();
+    loopWidth = m.total;
+    baseCardStep = m.step;
+    applyScrollPos(row.scrollLeft);
+
+    rebuilding = false;
+    observeRow();
+    startStream();
   }
 
   function setPaused(p) {
@@ -225,7 +301,8 @@
     playBtn.innerHTML = p ? ICON_PLAY : ICON_PAUSE;
     playBtn.setAttribute('aria-label', p ? 'Jalankan geser otomatis' : 'Jeda geser otomatis');
     row.setAttribute('aria-live', p ? 'polite' : 'off');
-    if (!p) lastTs = 0;
+    if (p) stopStream();
+    else startStream();
   }
 
   controls.addEventListener('click', function (e) {
@@ -234,46 +311,83 @@
     if (b.dataset.play) return setPaused(!userPaused);
     if (b.dataset.dir) {
       var dir = parseInt(b.dataset.dir, 10) || 1;
-      var first = realCards()[0];
-      var cardStep = first ? ((first.getBoundingClientRect().width || first.offsetWidth) + gapPx()) : 260;
-      applyScrollPos(scrollAcc + dir * cardStep);
+      glideBy(dir * baseCardStep, 300);
     }
   });
 
+  /* Klik & keyboard untuk expand/collapse kartu di HP */
+  row.addEventListener('click', function (e) {
+    if (desktop.matches) return;
+    var card = e.target.closest('.testi-card');
+    if (card && typeof window.toggleMobileCard === 'function') {
+      window.toggleMobileCard(card);
+    }
+  });
+
+  row.addEventListener('keydown', function (e) {
+    if (!desktop.matches) {
+      if (e.key === 'Enter' || e.key === ' ') {
+        var card = e.target.closest('.testi-card');
+        if (card && typeof window.toggleMobileCard === 'function') {
+          e.preventDefault();
+          window.toggleMobileCard(card);
+        }
+      }
+      return;
+    }
+    if (loopWidth <= 0) return;
+    if (e.key === 'ArrowRight') {
+      e.preventDefault();
+      glideBy(baseCardStep, 260);
+    } else if (e.key === 'ArrowLeft') {
+      e.preventDefault();
+      glideBy(-baseCardStep, 260);
+    }
+  });
+
+  /* Pantau scroll teks di dalam kartu desktop agar fade bawah hilang saat mencapai akhir */
+  row.addEventListener('scroll', function (e) {
+    var box = e.target;
+    if (box && box.classList && box.classList.contains('testi-quote-box')) {
+      syncCardScrollState(box.closest('.testi-card'));
+    }
+  }, true);
+
   row.addEventListener('mouseover', function (e) {
     var card = e.target.closest('.testi-card');
-    if (card) ensureHoveredCardVisible(card);
+    if (card) {
+      syncCardScrollState(card);
+      ensureHoveredCardVisible(card);
+    }
   });
 
   [row, controls].forEach(function (el) {
     el.addEventListener('mouseenter', function () { hovering = true; });
     el.addEventListener('mouseleave', function () { hovering = false; lastTs = 0; });
-    el.addEventListener('focusin', function () { hovering = true; });
+    el.addEventListener('focusin', function (e) {
+      hovering = true;
+      var card = e.target && e.target.closest ? e.target.closest('.testi-card') : null;
+      if (card) {
+        syncCardScrollState(card);
+        ensureHoveredCardVisible(card);
+      }
+    });
     el.addEventListener('focusout', function (e) {
       if (!el.contains(e.relatedTarget)) { hovering = false; lastTs = 0; }
     });
   });
 
   document.addEventListener('visibilitychange', function () {
-    lastTs = 0;
+    if (document.hidden) stopStream();
+    else startStream();
   });
 
-  row.addEventListener('keydown', function (e) {
-    if (!desktop.matches || loopWidth <= 0) return;
-    var first = realCards()[0];
-    var cardStep = first ? ((first.getBoundingClientRect().width || first.offsetWidth) + gapPx()) : 260;
-    if (e.key === 'ArrowRight') {
-      e.preventDefault();
-      applyScrollPos(scrollAcc + cardStep);
-    } else if (e.key === 'ArrowLeft') {
-      e.preventDefault();
-      applyScrollPos(scrollAcc - cardStep);
-    }
-  });
-
+  /* Drag mouse di desktop — abaikan area teks (.testi-quote-box) agar scrollbar & seleksi teks tidak bentrok */
   var drag = null;
   row.addEventListener('pointerdown', function (e) {
     if (e.pointerType !== 'mouse' || e.button !== 0 || !desktop.matches || loopWidth <= 0) return;
+    if (e.target.closest('.testi-quote-box')) return;
+    cancelGlide();
     drag = { x: e.clientX, left: scrollAcc, moved: false, id: e.pointerId };
   });
 
@@ -316,21 +430,26 @@
     }, 150);
   });
 
-  if (desktop.addEventListener) {
-    desktop.addEventListener('change', function () {
-      scrollAcc = 0;
-      row.scrollLeft = 0;
-      setupLoop();
+  function onMediaChange() {
+    scrollAcc = 0;
+    row.scrollLeft = 0;
+    setupLoop();
+  }
+  if (desktop.addEventListener) desktop.addEventListener('change', onMediaChange);
+  else if (desktop.addListener) desktop.addListener(onMediaChange);
+
+  if (reducedMotion.addEventListener) {
+    reducedMotion.addEventListener('change', function () {
+      if (reducedMotion.matches) stopStream();
+      else startStream();
     });
   }
 
   window.addEventListener('load', function () {
     setupLoop();
-    startStream();
     initPageFadeIn();
   });
 
   setupLoop();
-  startStream();
   observeRow();
 })();

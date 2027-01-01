@@ -35,7 +35,7 @@
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
     html { scroll-behavior: smooth; background: var(--bg-base); color: var(--text-main); font-family: var(--sans); -webkit-font-smoothing: antialiased; }
-    body { background: var(--bg-base); overflow-x: hidden; }
+    body { background: var(--bg-base); overflow-x: hidden; overflow-x: clip; }
     .is-hidden { display: none !important; }
 
     /* HERO SPLIT */
@@ -51,6 +51,7 @@
       flex-direction: column;
       justify-content: space-between;
       padding: 2.25rem 4.5rem 3.5rem 5rem;
+      min-width: 0;
       z-index: 2;
     }
     .brand-bar { display: flex; align-items: center; gap: 0.9rem; }
@@ -78,25 +79,49 @@
     }
     .hero-subtitle { font-size: 1.02rem; line-height: 1.68; color: var(--text-muted); margin-bottom: 2rem; max-width: 480px; }
 
-    .cta-group { display: flex; flex-wrap: wrap; align-items: center; gap: 0.85rem; margin-bottom: 2.25rem; }
+    .cta-group { display: flex; flex-direction: column; align-items: flex-start; gap: 0.75rem; margin-bottom: 2.15rem; }
+    .cta-subrow { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; }
     .btn-primary {
-      display: inline-flex; align-items: center; gap: 0.6rem;
+      display: inline-flex; align-items: center; justify-content: center; gap: 0.6rem;
       background: linear-gradient(135deg, var(--forest-900) 0%, var(--forest-700) 100%);
-      color: #FFFFFF; text-decoration: none; font-weight: 600; font-size: 0.95rem;
-      padding: 0.92rem 1.7rem; border-radius: 999px;
+      color: #FFFFFF; text-decoration: none; font-weight: 700; font-size: 0.95rem;
+      padding: 0.94rem 1.7rem; min-height: 48px; border: 0; border-radius: 999px;
+      font-family: var(--sans); cursor: pointer;
       box-shadow: 0 10px 24px -8px rgba(28, 53, 40, 0.45);
       transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.35s ease;
     }
     .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 14px 28px -8px rgba(28, 53, 40, 0.55); }
     .btn-secondary {
-      display: inline-flex; align-items: center; gap: 0.55rem;
-      background: rgba(255, 255, 255, 0.72); backdrop-filter: blur(8px);
+      display: inline-flex; align-items: center; justify-content: center; gap: 0.55rem;
+      background: rgba(255, 255, 255, 0.82);
       color: var(--forest-900); border: 1px solid var(--border-soft);
-      text-decoration: none; font-weight: 600; font-size: 0.95rem;
-      padding: 0.9rem 1.55rem; border-radius: 999px;
-      transition: background 0.3s ease, transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+      text-decoration: none; font-weight: 600; font-size: 0.92rem;
+      padding: 0.82rem 1.45rem; min-height: 46px; border-radius: 999px;
+      transition: background 0.25s ease, transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
     }
     .btn-secondary:hover { background: #FFFFFF; transform: translateY(-2px); }
+    .btn-instagram {
+      display: inline-flex; align-items: center; justify-content: center; gap: 0.55rem;
+      background: linear-gradient(#FFFFFF, #FFFFFF) padding-box,
+                  linear-gradient(135deg, #F58529 0%, #DD2A7B 45%, #8134AF 78%, #515BD4 100%) border-box;
+      border: 1.75px solid transparent;
+      text-decoration: none; font-weight: 700; font-size: 0.92rem;
+      padding: 0.8rem 1.4rem; min-height: 46px; border-radius: 999px;
+      box-shadow: 0 8px 20px -12px rgba(221, 42, 123, 0.42);
+      transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.3s ease;
+    }
+    .btn-instagram:hover { transform: translateY(-2px); box-shadow: 0 12px 24px -10px rgba(221, 42, 123, 0.52); }
+    .btn-instagram svg { flex-shrink: 0; }
+    .btn-instagram-label {
+      color: #C82370;
+      background: linear-gradient(135deg, #D95B26 0%, #C82370 50%, #6D2BA6 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .btn-primary:focus-visible, .btn-secondary:focus-visible, .btn-instagram:focus-visible {
+      outline: 2px solid var(--forest-700); outline-offset: 3px;
+    }
 
     .highlights-list {
       display: flex; flex-wrap: wrap; gap: 1.25rem 1.75rem;
@@ -317,13 +342,23 @@
     .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 
     @media (max-width: 960px) {
-      .hero-wrapper { grid-template-columns: 1fr; }
-      .hero-left { padding: 1.75rem 1.5rem 2.25rem; }
-      .hero-right { min-height: 400px; }
-      .testimonials-section { padding: 3rem 1.5rem 4rem; }
-      .testimonials-row { flex-direction: column; height: auto; }
-      .testi-card { min-height: 280px; }
-      .testi-card.is-expanded { min-height: 360px; }
+      .hero-wrapper { grid-template-columns: minmax(0, 1fr); min-height: auto; }
+      .hero-left { padding: 1.5rem 1.25rem 2rem; width: 100%; max-width: 100%; }
+      .hero-content { max-width: none; width: 100%; min-width: 0; padding: 1.65rem 0 0; }
+      .hero-title { font-size: clamp(1.95rem, 7.6vw, 2.55rem); overflow-wrap: break-word; }
+      .hero-subtitle { font-size: 0.94rem; margin-bottom: 1.45rem; }
+      .cta-group { width: 100%; align-items: stretch; gap: 0.65rem; margin-bottom: 1.6rem; }
+      .cta-group .btn-primary { width: 100%; padding: 0.9rem 1.1rem; font-size: 0.92rem; }
+      .cta-subrow { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.65rem; width: 100%; }
+      .cta-subrow .btn-secondary,
+      .cta-subrow .btn-instagram { width: 100%; min-width: 0; padding: 0.78rem 0.65rem; font-size: 0.85rem; white-space: nowrap; }
+      .hero-right { min-height: 340px; }
+      .testimonials-section { padding: 1.5rem 1.25rem 3.5rem; }
+      .site-footer { padding: 1.75rem 1.25rem; }
+    }
+    @media (max-width: 375px) {
+      .cta-subrow .btn-secondary,
+      .cta-subrow .btn-instagram { font-size: 0.78rem; padding: 0.74rem 0.45rem; gap: 0.35rem; }
     }
     /* Dashboard: kartu testimoni buka/tutup + urutkan */
     .ta-card .ta-head { display: flex; align-items: center; gap: 0.45rem; }
@@ -379,17 +414,32 @@
         </p>
 
         <div class="cta-group">
-          <a href="/booking" class="btn-primary" id="render-booking-btn">
-            <span id="render-booking-label">Booking Sesi</span>
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
-          </a>
-          <a href="https://wa.me/6289673859670" target="_blank" rel="noopener" class="btn-secondary" id="render-contact-btn">
-            <span id="render-contact-label">Kontak Kami</span>
-          </a>
-          <button type="button" class="btn-secondary jd-trigger" id="jadwal-open" aria-haspopup="dialog">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="3"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
-            <span>Cek Jadwal</span>
+          <button type="button" class="btn-primary jd-trigger" id="jadwal-open" data-booking-url="/booking" aria-haspopup="dialog">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="3"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+            <span id="render-booking-label">Cek Jadwal &amp; Booking Sesi</span>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
           </button>
+          <div class="cta-subrow">
+            <a href="https://wa.me/6289673859670" target="_blank" rel="noopener noreferrer" class="btn-secondary" id="render-contact-btn">
+              <span id="render-contact-label">Kontak Kami</span>
+            </a>
+            <a href="https://www.instagram.com/berkunjungkerumah/" target="_blank" rel="noopener noreferrer" class="btn-instagram" id="render-ig-btn">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <defs>
+                  <linearGradient id="igBtnGrad" x1="0%" y1="100%" x2="100%" y2="0%">
+                    <stop offset="0%" stop-color="#F58529"/>
+                    <stop offset="45%" stop-color="#DD2A7B"/>
+                    <stop offset="78%" stop-color="#8134AF"/>
+                    <stop offset="100%" stop-color="#515BD4"/>
+                  </linearGradient>
+                </defs>
+                <rect x="2.5" y="2.5" width="19" height="19" rx="5.5" stroke="url(#igBtnGrad)" stroke-width="2.2"/>
+                <circle cx="12" cy="12" r="4.3" stroke="url(#igBtnGrad)" stroke-width="2.2"/>
+                <circle cx="17.4" cy="6.6" r="1.25" fill="url(#igBtnGrad)"/>
+              </svg>
+              <span class="btn-instagram-label" id="render-ig-label">Galeri Instagram</span>
+            </a>
+          </div>
         </div>
 
         <div class="highlights-list" id="render-highlights"></div>
@@ -404,10 +454,12 @@
 
   <!-- TESTIMONIALS -->
   <section class="testimonials-section">
-    <div class="section-eyebrow" id="render-testi-eyebrow">APA KATA KELUARGA</div>
-    <h2 class="section-heading" id="render-testi-heading">
-      Cerita <em>Hangat</em> dari Ruang Keluarga.
-    </h2>
+    <div class="testi-sticky-head">
+      <div class="section-eyebrow" id="render-testi-eyebrow">APA KATA KELUARGA</div>
+      <h2 class="section-heading" id="render-testi-heading">
+        Cerita <em>Hangat</em> dari Ruang Keluarga.
+      </h2>
+    </div>
     <div class="testimonials-row" id="render-testimonials"></div>
   </section>
 
@@ -513,6 +565,12 @@
               <label class="form-label">Teks Pesan Otomatis WhatsApp (Tulis biasa tanpa %20)</label>
               <textarea id="input-wa-message" class="form-textarea" placeholder="Halo Rumah by Dinakara, saya ingin tanya jadwal foto keluarga"></textarea>
               <p class="form-hint">Otomatis diubah menjadi link <code>https://wa.me/...</code> tanpa perlu repot menulis kode <code>%20</code> atau <code>%2C</code>.</p>
+
+              <label class="form-label">Teks Tombol Galeri Instagram</label>
+              <input type="text" id="input-ig-label" class="form-input" placeholder="Galeri Instagram" />
+
+              <label class="form-label">URL Profil Instagram</label>
+              <input type="text" id="input-ig-url" class="form-input" placeholder="https://www.instagram.com/berkunjungkerumah/" />
             </div>
 
             <div class="form-card">
@@ -630,11 +688,13 @@
     function sanitizeConfig(raw, base) {
       const c = (raw && typeof raw === 'object') ? raw : {};
       const out = { ...base };
-      ['brandSub','bookingLabel','contactLabel','testiEyebrow','footerCopy','ogTitle'].forEach(k => { if (typeof c[k] === 'string') out[k] = clip(c[k], 160); });
+      ['brandSub','bookingLabel','contactLabel','instagramLabel','testiEyebrow','footerCopy','ogTitle'].forEach(k => { if (typeof c[k] === 'string' && c[k].trim()) out[k] = clip(c[k], 160); });
+      if (out.bookingLabel === 'Booking Sesi') out.bookingLabel = base.bookingLabel;
       ['heroTitle','testiHeading'].forEach(k => { if (typeof c[k] === 'string') out[k] = clip(c[k], 300); });
       ['heroSubtitle','ogDesc'].forEach(k => { if (typeof c[k] === 'string') out[k] = clip(c[k], 400); });
-      if (typeof c.bookingUrl === 'string') out.bookingUrl = safeHref(c.bookingUrl, base.bookingUrl);
-      if (typeof c.contactUrl === 'string') out.contactUrl = safeHref(c.contactUrl, base.contactUrl);
+      if (typeof c.bookingUrl === 'string' && c.bookingUrl.trim()) out.bookingUrl = safeHref(c.bookingUrl, base.bookingUrl);
+      if (typeof c.contactUrl === 'string' && c.contactUrl.trim()) out.contactUrl = safeHref(c.contactUrl, base.contactUrl);
+      if (typeof c.instagramUrl === 'string' && c.instagramUrl.trim()) out.instagramUrl = safeHref(c.instagramUrl, base.instagramUrl);
       if (typeof c.waNumber === 'string') out.waNumber = clip(c.waNumber.replace(/[^0-9]/g, ''), 20);
       if (typeof c.waMessage === 'string') out.waMessage = clip(c.waMessage, 500);
       if (!c.waNumber && typeof c.contactUrl === 'string') {
@@ -647,7 +707,7 @@
       if (c.slideInterval !== undefined) out.slideInterval = Math.min(15, Math.max(2, Number(c.slideInterval) || 5));
       if (Array.isArray(c.highlights)) out.highlights = c.highlights.slice(0, 8).filter(h => h && typeof h === 'object').map(h => ({ icon: ICON_LIBRARY[h.icon] ? h.icon : 'home', text: clip(h.text, 80) }));
       if (Array.isArray(c.testimonials)) out.testimonials = c.testimonials.slice(0, 12).filter(t => t && typeof t === 'object').map(t => ({
-        family: clip(t.family, 80), session: clip(t.session, 100), quote: clip(t.quote, 500), photo: safeImg(t.photo, '')
+        family: clip(t.family, 80), session: clip(t.session, 100), quote: clip(t.quote, 3000), photo: safeImg(t.photo, '')
       }));
       if (Array.isArray(c.slideshowUrls)) out.slideshowUrls = c.slideshowUrls.slice(0, 12).map(u => safeImg(u, '')).filter(Boolean);
       if (Array.isArray(c.fallbackSlides)) out.fallbackSlides = c.fallbackSlides.slice(0, 12).map(u => safeImg(u, '')).filter(Boolean);
@@ -683,9 +743,11 @@
       brandSub: 'by Dinakara Visual',
       heroTitle: 'Merekam Hangatnya <em>Cerita</em> di Ruang Paling <em>Nyaman.</em>',
       heroSubtitle: 'Sesi dokumentasi foto keluarga natural dan intim di rumah Anda. Tanpa pose kaku, tanpa lampu kilat yang mengganggu si kecil, mengalir apa adanya.',
-      bookingLabel: 'Booking Sesi',
+      bookingLabel: 'Cek Jadwal & Booking Sesi',
       bookingUrl: '/booking',
       contactLabel: 'Kontak Kami',
+      instagramLabel: 'Galeri Instagram',
+      instagramUrl: 'https://www.instagram.com/berkunjungkerumah/',
       waNumber: '6289673859670',
       waMessage: 'Halo Rumah by Dinakara, saya ingin tanya jadwal foto keluarga',
       contactUrl: 'https://wa.me/6289673859670?text=Halo%20Rumah%20by%20Dinakara%2C%20saya%20ingin%20tanya%20jadwal%20foto%20keluarga',
@@ -808,11 +870,16 @@
       // Hero Text & CTA
       setRichEm(document.getElementById('render-hero-title'), state.heroTitle);
       document.getElementById('render-hero-subtitle').textContent = state.heroSubtitle;
-      document.getElementById('render-booking-label').textContent = state.bookingLabel;
-      document.getElementById('render-booking-btn').href = safeHref(state.bookingUrl, '/booking');
+      document.getElementById('render-booking-label').textContent = state.bookingLabel || DEFAULT_CONFIG.bookingLabel;
+      const jadwalBtn = document.getElementById('jadwal-open');
+      if (jadwalBtn) jadwalBtn.dataset.bookingUrl = safeHref(state.bookingUrl, '/booking');
       document.getElementById('render-contact-label').textContent = state.contactLabel;
       const computedWaUrl = buildWaUrl(state.waNumber, state.waMessage, state.contactUrl || DEFAULT_CONFIG.contactUrl);
       document.getElementById('render-contact-btn').href = safeHref(computedWaUrl, DEFAULT_CONFIG.contactUrl);
+      const igLabelEl = document.getElementById('render-ig-label');
+      const igBtnEl = document.getElementById('render-ig-btn');
+      if (igLabelEl) igLabelEl.textContent = state.instagramLabel || DEFAULT_CONFIG.instagramLabel;
+      if (igBtnEl) igBtnEl.href = safeHref(state.instagramUrl, DEFAULT_CONFIG.instagramUrl);
 
       // Highlights
       const hlContainer = document.getElementById('render-highlights');
@@ -832,20 +899,35 @@
 
       const testiContainer = document.getElementById('render-testimonials');
       testiContainer.innerHTML = state.testimonials.map((t, idx) => `
-        <article class="testi-card" onclick="toggleMobileCard(this)">
-          <img class="testi-bg" src="${escapeHtml(t.photo)}" alt="${escapeHtml(t.family)}" loading="lazy" />
+        <article class="testi-card" data-testi-idx="${idx}" tabindex="0" role="button" aria-expanded="false" aria-label="Baca testimoni dari ${escapeHtml(t.family)}">
+          <img class="testi-bg" src="${escapeHtml(t.photo)}" alt="${escapeHtml(t.family)}" loading="lazy" decoding="async" />
           <div class="testi-default-shade"></div>
           <div class="testi-hover-overlay"></div>
           <div class="testi-inner">
-            <div>
-              <img class="testi-avatar" src="${escapeHtml(t.photo)}" alt="${escapeHtml(t.family)}" />
+            <div class="testi-exp-head">
+              <img class="testi-exp-thumb" src="${escapeHtml(t.photo)}" alt="" loading="lazy" decoding="async" />
+              <div class="testi-exp-meta">
+                <div class="testi-exp-family">${escapeHtml(t.family)}</div>
+                <div class="testi-exp-session">${escapeHtml(t.session)}</div>
+              </div>
+              <span class="testi-exp-close" aria-hidden="true">Tutup ✕</span>
+            </div>
+            <div class="testi-desktop-top" aria-hidden="true">
+              <span class="testi-quote-mark">“</span>
+              <span class="testi-scroll-hint">↕ Scroll untuk baca</span>
             </div>
             <div class="testi-quote-box">
               <p class="testi-quote">${escapeHtml(t.quote)}</p>
             </div>
+            <div class="testi-exp-foot" aria-hidden="true">
+              <span class="testi-exp-close-btm">Tutup cerita ▴</span>
+            </div>
             <div class="testi-footer">
-              <div class="testi-family">${escapeHtml(t.family)}</div>
-              <div class="testi-session">${escapeHtml(t.session)}</div>
+              <div class="testi-footer-text">
+                <div class="testi-family">${escapeHtml(t.family)}</div>
+                <div class="testi-session">${escapeHtml(t.session)}</div>
+              </div>
+              <span class="testi-mobile-pill" aria-hidden="true">Baca ▾</span>
             </div>
           </div>
         </article>
@@ -885,10 +967,24 @@
     }
 
     function toggleMobileCard(el) {
-      if (window.innerWidth <= 960) {
+      if (window.innerWidth <= 960 && el) {
         const wasExpanded = el.classList.contains('is-expanded');
-        document.querySelectorAll('.testi-card').forEach(c => c.classList.remove('is-expanded'));
-        if (!wasExpanded) el.classList.add('is-expanded');
+        document.querySelectorAll('.testi-card').forEach(c => {
+          c.classList.remove('is-expanded');
+          c.setAttribute('aria-expanded', 'false');
+        });
+        if (!wasExpanded) {
+          el.classList.add('is-expanded');
+          el.setAttribute('aria-expanded', 'true');
+          requestAnimationFrame(() => {
+            const stickyHead = document.querySelector('.testi-sticky-head');
+            const headH = stickyHead ? stickyHead.getBoundingClientRect().height : 0;
+            const rect = el.getBoundingClientRect();
+            if (rect.top < headH + 12) {
+              window.scrollBy({ top: rect.top - headH - 12, behavior: 'smooth' });
+            }
+          });
+        }
       }
     }
 
@@ -974,6 +1070,8 @@
       document.getElementById('input-contact-label').value = state.contactLabel;
       document.getElementById('input-wa-number').value = state.waNumber || '';
       document.getElementById('input-wa-message').value = state.waMessage || '';
+      document.getElementById('input-ig-label').value = state.instagramLabel || DEFAULT_CONFIG.instagramLabel;
+      document.getElementById('input-ig-url').value = state.instagramUrl || DEFAULT_CONFIG.instagramUrl;
       document.getElementById('input-og-title').value = state.ogTitle;
       document.getElementById('input-og-desc').value = state.ogDesc;
       document.getElementById('input-og-image').value = state.ogImage;
@@ -1098,8 +1196,8 @@
             <label class="form-label">Foto Keluarga (tempel link Google Drive atau URL gambar https)</label>
             <input type="text" class="form-input" id="testi-photo-${i}" value="${escapeHtml(t.photo)}" oninput="checkTestiPhoto(${i})" />
             <div class="ta-preview"><img alt="Preview foto" /><small aria-live="polite"></small></div>
-            <label class="form-label">Isi Kutipan Testimoni</label>
-            <textarea class="form-textarea" id="testi-quote-${i}">${escapeHtml(t.quote)}</textarea>
+            <label class="form-label">Isi Kutipan Testimoni (Maks. 3.000 karakter, tekan Enter untuk paragraf baru)</label>
+            <textarea class="form-textarea" style="min-height:130px;" maxlength="3000" id="testi-quote-${i}">${escapeHtml(t.quote)}</textarea>
             <button type="button" class="btn-danger-sm" onclick="removeTestimonialItem(${i})">Hapus</button>
           </div>
         </div>`;
@@ -1284,6 +1382,8 @@
       state.waNumber = document.getElementById('input-wa-number').value.replace(/[^0-9]/g, '');
       state.waMessage = document.getElementById('input-wa-message').value;
       state.contactUrl = buildWaUrl(state.waNumber, state.waMessage, DEFAULT_CONFIG.contactUrl);
+      state.instagramLabel = document.getElementById('input-ig-label').value;
+      state.instagramUrl = document.getElementById('input-ig-url').value;
       state.ogTitle = document.getElementById('input-og-title').value;
       state.ogDesc = document.getElementById('input-og-desc').value;
       state.ogImage = document.getElementById('input-og-image').value;

@@ -82,11 +82,14 @@ function url_(v, allowRelative) {
 }
 function sanitize_(c) {
   var out = {};
-  ['brandSub', 'bookingLabel', 'contactLabel', 'testiEyebrow', 'footerCopy', 'ogTitle'].forEach(function (k) { if (c[k] !== undefined) out[k] = clip_(c[k], 160); });
+  ['brandSub', 'bookingLabel', 'contactLabel', 'instagramLabel', 'testiEyebrow', 'footerCopy', 'ogTitle'].forEach(function (k) { if (c[k] !== undefined) out[k] = clip_(c[k], 160); });
   ['heroSubtitle', 'ogDesc'].forEach(function (k) { if (c[k] !== undefined) out[k] = clip_(c[k], 400); });
   ['heroTitle', 'testiHeading'].forEach(function (k) { if (c[k] !== undefined) out[k] = clip_(c[k], 300); });   // klien me-render sebagai teks; hanya <em> yang jadi miring
   if (c.bookingUrl !== undefined) out.bookingUrl = url_(c.bookingUrl, true) || '/booking';
   if (c.contactUrl !== undefined) out.contactUrl = url_(c.contactUrl, false);
+  if (c.instagramUrl !== undefined) out.instagramUrl = url_(c.instagramUrl, false);
+  if (c.waNumber !== undefined) out.waNumber = clip_(String(c.waNumber || '').replace(/[^0-9]/g, ''), 20);
+  if (c.waMessage !== undefined) out.waMessage = clip_(c.waMessage, 500);
   if (c.ogImage !== undefined) out.ogImage = url_(c.ogImage, true);
   var logo = String(c.logoDataUrl || '');
   out.logoDataUrl = /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+\/=]+$/.test(logo) && logo.length <= 150000 ? logo : '';
@@ -96,7 +99,8 @@ function sanitize_(c) {
   out.highlights = (Array.isArray(c.highlights) ? c.highlights : []).slice(0, 8).filter(function (h) { return h && typeof h === 'object'; })
     .map(function (h) { return { icon: ICONS.indexOf(h.icon) >= 0 ? h.icon : 'home', text: clip_(h.text, 80) }; });
   out.testimonials = (Array.isArray(c.testimonials) ? c.testimonials : []).slice(0, 12).filter(function (t) { return t && typeof t === 'object'; })
-    .map(function (t) { return { family: clip_(t.family, 80), session: clip_(t.session, 100), quote: clip_(t.quote, 500), photo: url_(t.photo, true) }; });
+    .map(function (t) { return { family: clip_(t.family, 80), session: clip_(t.session, 100), quote: clip_(t.quote, 3000), photo: url_(t.photo, true) }; });
+  if (Array.isArray(c.slideshowUrls)) out.slideshowUrls = c.slideshowUrls.slice(0, 12).map(function (u) { return url_(u, true); }).filter(Boolean);
   out.fallbackSlides = (Array.isArray(c.fallbackSlides) ? c.fallbackSlides : []).slice(0, 12).map(function (u) { return url_(u, true); }).filter(Boolean);
   return out;
 }

@@ -1,14 +1,15 @@
-/* Slider testimoni & animasi fade-in lintas browser (Chrome, Edge, Firefox, Safari, HP):
-   - Animasi fade-in muncul mulus saat halaman dibuka & di-scroll.
-   - HP (<= 960px): tetap susun ke bawah & foto avatar bulat disembunyikan.
-   - Layar lebar (>= 961px): infinite loop mengalir terus tanpa jeda & tanpa loncat balik,
-     efek gradasi tepi & bawah tetap ada, kartu di-hover melebar rapi. */
+/* Testimoni lintas browser (Chrome, Edge, Firefox, Safari macOS/iOS, Android Chrome/Samsung):
+   - HP (<= 960px): sticky header judul tetap di atas saat scroll, kartu fixed kotak seragam
+     saat belum diklik (baik teks pendek maupun sangat panjang), klik -> expand sesuai panjang teks.
+   - Desktop (>= 961px): infinite loop halus tanpa jeda/patah, area baca teks panjang lega &
+     scrollable mulus dengan scrollbar tipis kustom. */
+
 .testi-controls { display: none; }
 
 @keyframes dinaPageFadeIn {
   from {
     opacity: 0;
-    transform: translateY(14px);
+    transform: translateY(12px);
   }
   to {
     opacity: 1;
@@ -17,14 +18,14 @@
 }
 
 body {
-  animation: dinaPageFadeIn 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: dinaPageFadeIn 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .dina-reveal {
   opacity: 0;
-  transform: translateY(20px);
-  transition: opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1),
-              transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+  transform: translateY(18px);
+  transition: opacity 0.6s cubic-bezier(0.22, 1, 0.36, 1),
+              transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .dina-reveal.is-visible {
@@ -32,16 +33,281 @@ body {
   transform: translateY(0);
 }
 
-/* Sembunyikan foto avatar bulat kecil di semua ukuran layar (termasuk HP) */
+@media (prefers-reduced-motion: reduce) {
+  body { animation: none; }
+  .dina-reveal { opacity: 1; transform: none; transition: none; }
+}
+
+/* Sembunyikan foto avatar bulat lama di semua ukuran layar */
 .testimonials-section .testi-card .testi-avatar,
-.testimonials-section .testi-card img[class*="avatar"],
-.testimonials-section .testi-card .testi-inner > img:first-child,
-.testimonials-section .testi-card .testi-inner > div:first-child img {
+.testimonials-section .testi-card img[class*="avatar"] {
   display: none !important;
 }
 
+/* Pertahankan pemisah paragraf (Enter) untuk testimoni panjang di semua layar */
+.testimonials-section .testi-quote {
+  white-space: pre-line;
+  overflow-wrap: break-word;
+  word-break: break-word;
+}
+
+.testimonials-section .testi-bg {
+  object-position: center 24%;
+}
+
+/* ==================== VERSI HP & TABLET KECIL (<= 960px) ==================== */
+@media (max-width: 960px) {
+  /* Sticky header: judul "Cerita Hangat dari Ruang Keluarga" tetap menempel di atas saat scroll */
+  .testimonials-section .testi-sticky-head {
+    position: -webkit-sticky;
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    background: var(--bg-base);
+    margin: 0 -1.25rem 1rem;
+    padding: 0.95rem 1.25rem 0.8rem;
+    border-bottom: 1px solid rgba(28, 53, 40, 0.08);
+    box-shadow: 0 8px 18px -14px rgba(20, 40, 30, 0.22);
+  }
+  .testimonials-section .testi-sticky-head .section-eyebrow {
+    font-size: 0.7rem;
+    margin-bottom: 0.3rem;
+  }
+  .testimonials-section .testi-sticky-head .section-heading {
+    font-size: clamp(1.42rem, 6vw, 1.85rem);
+    margin-bottom: 0;
+    line-height: 1.15;
+  }
+
+  .testimonials-section .testimonials-row {
+    display: flex;
+    flex-direction: column;
+    gap: 0.95rem;
+    height: auto;
+    overflow: visible;
+    padding: 0;
+  }
+
+  /* Kartu HP: fixed kotak 100% seragam sebelum diklik, baik teks sedikit maupun banyak */
+  .testimonials-section .testi-card {
+    position: relative;
+    flex: none !important;
+    width: 100%;
+    height: 235px;
+    min-height: 235px;
+    max-height: 235px;
+    border-radius: 20px;
+    overflow: hidden;
+    background: #1C3528;
+    cursor: pointer;
+    touch-action: pan-y;
+    scroll-margin-top: 96px;
+    -webkit-tap-highlight-color: transparent;
+    box-shadow: 0 10px 24px -14px rgba(20, 40, 30, 0.35);
+    transition: box-shadow 0.25s ease, transform 0.2s ease;
+  }
+
+  .testimonials-section .testi-card:active {
+    transform: scale(0.992);
+  }
+
+  .testimonials-section .testi-card:focus-visible {
+    outline: 2.5px solid var(--forest-700);
+    outline-offset: 3px;
+  }
+
+  /* Elemen desktop disembunyikan di HP */
+  .testimonials-section .testi-desktop-top {
+    display: none !important;
+  }
+
+  /* Saat BELUM diklik: keluarkan konten teks dari layout agar tinggi terkunci ketat 235px */
+  .testimonials-section .testi-card:not(.is-expanded) .testi-exp-head,
+  .testimonials-section .testi-card:not(.is-expanded) .testi-quote-box,
+  .testimonials-section .testi-card:not(.is-expanded) .testi-exp-foot,
+  .testimonials-section .testi-card:not(.is-expanded) .testi-hover-overlay {
+    display: none !important;
+  }
+
+  .testimonials-section .testi-card:not(.is-expanded) .testi-default-shade {
+    background: linear-gradient(
+      to top,
+      rgba(15, 30, 22, 0.92) 0%,
+      rgba(15, 30, 22, 0.34) 46%,
+      rgba(15, 30, 22, 0.04) 76%
+    );
+  }
+
+  .testimonials-section .testi-card:not(.is-expanded) .testi-inner {
+    height: 100%;
+    padding: 1rem 1.05rem;
+    justify-content: flex-end;
+  }
+
+  .testimonials-section .testi-card:not(.is-expanded) .testi-footer {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding-top: 0;
+  }
+
+  .testimonials-section .testi-footer-text {
+    min-width: 0;
+    flex: 1;
+  }
+
+  .testimonials-section .testi-family {
+    font-size: 0.95rem;
+    line-height: 1.25;
+  }
+
+  .testimonials-section .testi-session {
+    font-size: 0.74rem;
+    margin-top: 0.2rem;
+  }
+
+  .testimonials-section .testi-mobile-pill {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    background: rgba(255, 255, 255, 0.18);
+    border: 1px solid rgba(255, 255, 255, 0.34);
+    color: #FFFFFF;
+    font-size: 0.72rem;
+    font-weight: 700;
+    padding: 0.38rem 0.72rem;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+
+  /* Saat DIKLIK (.is-expanded): expand penuh mengikuti panjang teks */
+  .testimonials-section .testi-card.is-expanded {
+    height: auto;
+    min-height: 235px;
+    max-height: none;
+    background: linear-gradient(165deg, #162D22 0%, #1F3E2F 100%);
+    box-shadow: 0 18px 36px -14px rgba(20, 40, 30, 0.45);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+  }
+
+  .testimonials-section .testi-card.is-expanded .testi-bg,
+  .testimonials-section .testi-card.is-expanded .testi-default-shade,
+  .testimonials-section .testi-card.is-expanded .testi-hover-overlay,
+  .testimonials-section .testi-card.is-expanded .testi-footer {
+    display: none !important;
+  }
+
+  .testimonials-section .testi-card.is-expanded .testi-inner {
+    height: auto;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+    animation: testiMobileExpand 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  @keyframes testiMobileExpand {
+    from { opacity: 0.65; transform: translateY(-4px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .testimonials-section .testi-card.is-expanded .testi-exp-head {
+    display: flex;
+    align-items: center;
+    gap: 0.72rem;
+    padding: 0.95rem 1rem 0.85rem;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+    background: rgba(255, 255, 255, 0.04);
+  }
+
+  .testimonials-section .testi-exp-thumb {
+    width: 46px;
+    height: 46px;
+    border-radius: 12px;
+    object-fit: cover;
+    object-position: center 22%;
+    border: 1.5px solid rgba(255, 255, 255, 0.42);
+    flex-shrink: 0;
+    background: #14281E;
+  }
+
+  .testimonials-section .testi-exp-meta {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .testimonials-section .testi-exp-family {
+    font-size: 0.92rem;
+    font-weight: 700;
+    color: #FFFFFF;
+    line-height: 1.25;
+  }
+
+  .testimonials-section .testi-exp-session {
+    font-size: 0.74rem;
+    color: rgba(220, 232, 225, 0.86);
+    margin-top: 0.18rem;
+  }
+
+  .testimonials-section .testi-exp-close {
+    flex-shrink: 0;
+    background: rgba(255, 255, 255, 0.16);
+    border: 1px solid rgba(255, 255, 255, 0.28);
+    color: #FFFFFF;
+    font-size: 0.72rem;
+    font-weight: 700;
+    padding: 0.38rem 0.68rem;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+
+  .testimonials-section .testi-card.is-expanded .testi-quote-box {
+    display: block;
+    opacity: 1;
+    transform: none;
+    margin: 0;
+    padding: 1.05rem 1.1rem 0.9rem;
+    max-height: none;
+    overflow: visible;
+  }
+
+  .testimonials-section .testi-card.is-expanded .testi-quote {
+    font-size: 0.92rem;
+    line-height: 1.72;
+    color: rgba(244, 248, 245, 0.97);
+  }
+
+  .testimonials-section .testi-card.is-expanded .testi-exp-foot {
+    display: flex;
+    justify-content: flex-end;
+    padding: 0 1.1rem 1rem;
+  }
+
+  .testimonials-section .testi-exp-close-btm {
+    display: inline-flex;
+    align-items: center;
+    font-size: 0.74rem;
+    font-weight: 700;
+    color: #D7E8DE;
+    background: rgba(255, 255, 255, 0.11);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    padding: 0.42rem 0.82rem;
+    border-radius: 999px;
+  }
+}
+
+/* ==================== VERSI DESKTOP (>= 961px) ==================== */
 @media (min-width: 961px) {
   .testimonials-section { max-width: 1560px; }
+
+  /* Elemen khusus mobile disembunyikan di desktop */
+  .testimonials-section .testi-exp-head,
+  .testimonials-section .testi-exp-foot,
+  .testimonials-section .testi-mobile-pill {
+    display: none !important;
+  }
 
   .testimonials-section .testimonials-row {
     --testi-gap: 1.15rem;
@@ -50,7 +316,7 @@ body {
     display: flex;
     align-items: stretch;
     gap: var(--testi-gap);
-    height: 430px;
+    height: 460px;
     overflow-x: auto;
     overflow-y: hidden;
     padding: 2px calc(var(--testi-peek) + 12px);
@@ -72,7 +338,7 @@ body {
     border-radius: 22px;
   }
 
-  /* Kartu normal seragam; saat disorot (:hover) melebar dengan batas aman agar tidak terpotong */
+  /* Kartu normal 100% seragam; saat disorot melebar rapi untuk membaca teks panjang */
   .testimonials-section .testi-card {
     position: relative;
     flex: 0 0 calc((100% - (var(--testi-per) - 1) * var(--testi-gap)) / var(--testi-per)) !important;
@@ -85,8 +351,15 @@ body {
     transition: flex-basis 0.45s cubic-bezier(0.22, 1, 0.36, 1), transform 0.35s ease !important;
   }
 
-  .testimonials-section .testi-card:hover {
-    flex: 0 0 min(410px, calc(100% - 96px)) !important;
+  .testimonials-section .testi-card:hover,
+  .testimonials-section .testi-card:focus-within,
+  .testimonials-section .testi-card.is-expanded {
+    flex: 0 0 min(445px, calc(100% - 96px)) !important;
+  }
+
+  .testimonials-section .testi-card:focus-visible {
+    outline: 2px solid var(--forest-700);
+    outline-offset: 2px;
   }
 
   .testimonials-section .testi-card img {
@@ -95,20 +368,113 @@ body {
     pointer-events: none;
   }
 
-  /* Sembunyikan kotak kutipan saat tidak di-hover agar tidak mendorong nama keluarga keluar */
-  .testimonials-section .testi-card:not(:hover):not(.is-expanded) .testi-quote-box {
+  .testimonials-section .testi-card:hover .testi-hover-overlay,
+  .testimonials-section .testi-card:focus-within .testi-hover-overlay,
+  .testimonials-section .testi-card.is-expanded .testi-hover-overlay {
+    opacity: 1;
+  }
+
+  /* Sembunyikan area teks saat kartu tidak disorot agar 100% simetris */
+  .testimonials-section .testi-card:not(:hover):not(:focus-within):not(.is-expanded) .testi-desktop-top,
+  .testimonials-section .testi-card:not(:hover):not(:focus-within):not(.is-expanded) .testi-quote-box {
     display: none;
   }
 
-  /* Kutipan terlihat rapi & aman dari tepi kanan saat kartu di-hover */
+  .testimonials-section .testi-card .testi-inner {
+    position: relative;
+    z-index: 3;
+    height: 100%;
+    padding: 1.45rem 1.5rem;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+  }
+
+  .testimonials-section .testi-card:hover .testi-inner,
+  .testimonials-section .testi-card:focus-within .testi-inner,
+  .testimonials-section .testi-card.is-expanded .testi-inner {
+    justify-content: space-between;
+  }
+
+  /* Baris atas kartu saat terbuka di desktop: tanda kutip & indikator scroll */
+  .testimonials-section .testi-desktop-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 0.65rem;
+    flex-shrink: 0;
+  }
+
+  .testimonials-section .testi-quote-mark {
+    font-family: Georgia, 'Times New Roman', serif;
+    font-size: 2.3rem;
+    line-height: 0.72;
+    color: rgba(255, 255, 255, 0.36);
+  }
+
+  .testimonials-section .testi-scroll-hint {
+    display: none;
+    align-items: center;
+    gap: 0.3rem;
+    background: rgba(255, 255, 255, 0.14);
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    color: #E8F2EC;
+    font-size: 0.7rem;
+    font-weight: 700;
+    padding: 0.24rem 0.62rem;
+    border-radius: 999px;
+  }
+
+  .testimonials-section .testi-card.has-scroll .testi-scroll-hint {
+    display: inline-flex;
+  }
+
+  /* Area baca teks panjang: lega (~305px), scrollable halus, scrollbar tipis lintas browser */
   .testimonials-section .testi-card:hover .testi-quote-box,
+  .testimonials-section .testi-card:focus-within .testi-quote-box,
   .testimonials-section .testi-card.is-expanded .testi-quote-box {
+    display: block;
+    flex: 1 1 auto;
+    min-height: 0;
     opacity: 1;
     transform: translateY(0);
-    max-height: 235px;
+    margin: 0 0 0.85rem;
+    padding: 0 0.65rem 0.55rem 0;
     overflow-y: auto;
-    padding-right: 0.5rem;
-    word-break: break-word;
+    overflow-x: hidden;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+    user-select: text;
+    -webkit-user-select: text;
+    cursor: auto;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255, 255, 255, 0.52) rgba(255, 255, 255, 0.1);
+  }
+
+  .testimonials-section .testi-card.has-scroll:not(.is-scrolled-end) .testi-quote-box {
+    -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 84%, transparent 100%);
+            mask-image: linear-gradient(to bottom, #000 0%, #000 84%, transparent 100%);
+  }
+
+  .testimonials-section .testi-quote-box::-webkit-scrollbar {
+    width: 6px;
+  }
+  .testimonials-section .testi-quote-box::-webkit-scrollbar-track {
+    background: rgba(255, 255, 255, 0.1);
+    border-radius: 999px;
+  }
+  .testimonials-section .testi-quote-box::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.52);
+    border-radius: 999px;
+  }
+  .testimonials-section .testi-quote-box::-webkit-scrollbar-thumb:hover {
+    background: rgba(255, 255, 255, 0.72);
+  }
+
+  .testimonials-section .testi-quote {
+    font-size: 0.91rem;
+    line-height: 1.66;
+    color: rgba(244, 248, 245, 0.96);
   }
 
   /* Gradien gelap di bawah agar nama keluarga & lokasi selalu kontras */
@@ -121,19 +487,18 @@ body {
     );
   }
 
-  .testimonials-section .testi-card .testi-inner {
-    position: relative;
-    z-index: 3;
-    height: 100%;
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-  }
-
   .testimonials-section .testi-card .testi-footer {
     position: relative;
     z-index: 4;
     flex-shrink: 0;
+    padding-top: 0;
+  }
+
+  .testimonials-section .testi-card:hover .testi-footer,
+  .testimonials-section .testi-card:focus-within .testi-footer,
+  .testimonials-section .testi-card.is-expanded .testi-footer {
+    border-top: 1px solid rgba(255, 255, 255, 0.15);
+    padding-top: 0.75rem;
   }
 
   .testimonials-section .testimonials-row.is-short {
@@ -153,7 +518,7 @@ body {
     cursor: pointer; transition: background 0.2s ease, color 0.2s ease, opacity 0.2s ease, transform 0.2s ease;
   }
   .testi-btn:hover:not(:disabled) { background: var(--forest-800); color: #FFFFFF; transform: translateY(-1px); }
-  .testi-btn:focus-visible, .testi-dot:focus-visible { outline: 2px solid var(--forest-700); outline-offset: 3px; }
+  .testi-btn:focus-visible { outline: 2px solid var(--forest-700); outline-offset: 3px; }
   .testi-btn:disabled { opacity: 0.35; cursor: default; }
   .testi-btn svg { width: 20px; height: 20px; }
   .testi-play { width: 38px; height: 38px; margin-left: 0.4rem; }
@@ -162,8 +527,8 @@ body {
 }
 
 @media (min-width: 961px) and (max-width: 1279px) {
-  .testimonials-section .testimonials-row { --testi-per: 2; height: 430px; }
+  .testimonials-section .testimonials-row { --testi-per: 2; height: 460px; }
 }
 @media (min-width: 1280px) {
-  .testimonials-section .testimonials-row { --testi-per: 5; --testi-peek: 64px; height: 430px; }
+  .testimonials-section .testimonials-row { --testi-per: 5; --testi-peek: 64px; height: 460px; }
 }

@@ -1,5 +1,6 @@
-// Pop-up "Cek Jadwal" di halaman home. Data dibaca dari /api/public (sumber yang sama dengan form booking).
-// Hanya membaca: tidak membuat atau mengubah booking apa pun.
+// Pop-up Step 1 "Cek Jadwal & Booking Sesi" di halaman home.
+// Data dibaca dari /api/public (sumber yang sama dengan form booking).
+// Step 1: Pilih tanggal, durasi & jam -> Step 2: Lanjut ke halaman booking dengan jadwal terisi otomatis.
 (function () {
   'use strict';
 
@@ -33,6 +34,16 @@
   const minutes = (t) => { const [h, m] = t.split(':').map(Number); return h * 60 + m; };
   const jam = (t) => esc(String(t).replace(':', '.'));
 
+  function getBookingBaseUrl() {
+    const raw = String(trigger.dataset.bookingUrl || '/booking').trim();
+    if (/^\/(?![\/\\])[^\s]*$/.test(raw)) return raw;
+    try {
+      const u = new URL(raw);
+      if (u.protocol === 'https:') return u.href;
+    } catch (e) {}
+    return '/booking';
+  }
+
   // Aturan bentrok sama dengan form booking: jeda antar sesi hanya berlaku untuk booking klien ('b').
   function conflict(date, start, end) {
     for (const [bs, be, kind] of (data.busyTimes[date] || [])) {
@@ -50,7 +61,10 @@
   }
 
   function goBooking(date, start, end) {
-    location.href = '/booking?' + new URLSearchParams({ tanggal: date, mulai: start, selesai: end, durasi: custom.duration });
+    const base = getBookingBaseUrl();
+    const qs = new URLSearchParams({ tanggal: date, mulai: start, selesai: end, durasi: custom.duration }).toString();
+    const sep = base.includes('?') ? '&' : '?';
+    location.href = base + sep + qs;
   }
 
   function refreshClock() {
@@ -60,7 +74,7 @@
   }
 
   async function load() {
-    if (!data) body.innerHTML = '<div class="jd-state">Memuat jadwal…</div>';
+    if (!data) body.innerHTML = '<div class="jd-state">Memuat kalender ketersediaan jadwal…</div>';
     try {
       const res = await fetch('/api/public', { cache: 'no-store' });
       if (!res.ok) throw new Error('HTTP ' + res.status);
@@ -76,7 +90,8 @@
       render();
     } catch {
       data = null;
-      body.innerHTML = '<div class="jd-state">Jadwal belum bisa dimuat. Periksa koneksi lalu coba lagi.<br><button type="button" class="jd-go" data-act="retry">Coba lagi</button></div>';
+      const directUrl = esc(getBookingBaseUrl());
+      body.innerHTML = `<div class="jd-state">Jadwal belum bisa dimuat. Periksa koneksi lalu coba lagi.<br><button type="button" class="jd-go" data-act="retry">Coba lagi</button><br><a href="${directUrl}" class="jd-fallback-link">Atau lanjut langsung ke halaman booking →</a></div>`;
     }
   }
 
@@ -125,14 +140,14 @@
     return `<h3>${d} ${BULAN[m - 1]} ${y}</h3>
       <div class="jd-info">${info}</div>
       <form class="jd-custom" novalidate>
-        <p>Atur jam booking sendiri</p>
+        <p>Pilih durasi &amp; jam sesi</p>
         <div class="jd-dur" role="group" aria-label="Lama sesi">
           ${data.durations.map((n) => `<button type="button" data-dur="${n}" aria-pressed="${n === custom.duration}"${off}>Sesi ${labelDurasi(n)}</button>`).join('')}
         </div>
         <div class="jd-custom-row">
           <label>Mulai<select name="start"${off}>${options(custom.start)}</select></label>
           <label>Selesai (otomatis)<output name="end">${jam(endOf(custom.start))}</output></label>
-          <button type="submit" class="jd-go"${off}>${full ? 'Tanggal Penuh' : 'Lanjut Booking'}</button>
+          <button type="submit" class="jd-go"${off}>${full ? 'Tanggal Penuh' : 'Lanjut ke Halaman Booking →'}</button>
         </div>
         <div class="jd-error" role="alert"></div>
       </form>`;
@@ -148,17 +163,18 @@
   }
 
   function close() {
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return dialog.close();
+    if (!dialog || !dialog.open) return;
+    if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return dialog.close();
     if (dialog.classList.contains('jd-closing')) return;
     dialog.classList.add('jd-closing');
-    setTimeout(() => { dialog.classList.remove('jd-closing'); dialog.close(); }, 180);
+    setTimeout(() => { dialog.classList.remove('jd-closing'); if (dialog.open) dialog.close(); }, 180);
   }
 
   function build() {
     dialog = document.createElement('dialog');
     dialog.className = 'jd-dialog';
     dialog.setAttribute('aria-labelledby', 'jd-title');
-    dialog.innerHTML = `<div class="jd-top"><h2 id="jd-title">Cek Ketersediaan Jadwal</h2>
+    dialog.innerHTML = `<div class="jd-top"><span class="jd-step-badge" id="jd-title">Langkah 1 dari 2 • Cek &amp; Pilih Jadwal</span>
         <button type="button" class="jd-close" data-act="close" aria-label="Tutup">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg>
         </button></div>
@@ -175,7 +191,7 @@
       if (el.dataset.dur) {
         custom.duration = Number(el.dataset.dur);
         render();
-        body.querySelector(`[data-dur="${custom.duration}"]`).focus({ preventScroll: true });
+        body.querySelector(`[data-dur="${custom.duration}"]`)?.focus({ preventScroll: true });
       } else if (el.dataset.month) {
         view = new Date(view.getFullYear(), view.getMonth() + Number(el.dataset.month), 1);
         render();
@@ -187,15 +203,17 @@
         animate('.jd-dayname', 'jd-up');
         animate('.jd-info', 'jd-fadein');
         animate('.jd-selected .jd-num', 'jd-pop');
-        body.querySelector(`[data-date="${selected}"]`).focus({ preventScroll: true });
+        body.querySelector(`[data-date="${selected}"]`)?.focus({ preventScroll: true });
       }
     });
 
     body.addEventListener('input', (e) => {
       if (e.target.name !== 'start') return;
       custom.start = e.target.value;
-      body.querySelector('output[name="end"]').textContent = jam(endOf(custom.start));
-      body.querySelector('.jd-error').textContent = '';
+      const out = body.querySelector('output[name="end"]');
+      if (out) out.textContent = jam(endOf(custom.start));
+      const err = body.querySelector('.jd-error');
+      if (err) err.textContent = '';
     });
 
     body.addEventListener('submit', (e) => {
@@ -213,16 +231,22 @@
     dialog.addEventListener('cancel', (e) => { e.preventDefault(); close(); }); // tombol Esc
     // Latar tidak ikut bergeser saat area gelap digeser. Sengaja tidak mengunci <html>: di HP bisa membuat halaman macet.
     dialog.addEventListener('touchmove', (e) => { if (e.target === dialog) e.preventDefault(); }, { passive: false });
-    window.addEventListener('pagehide', () => { dialog.classList.remove('jd-closing'); dialog.close(); });
+    window.addEventListener('pagehide', () => { dialog.classList.remove('jd-closing'); if (dialog.open) dialog.close(); });
   }
 
-  trigger.addEventListener('click', () => {
+  trigger.addEventListener('click', (e) => {
+    e.preventDefault();
     if (!dialog) build();
+    // Fallback aman untuk browser sangat lawas tanpa dukungan HTMLDialogElement.showModal
+    if (typeof dialog.showModal !== 'function') {
+      location.href = getBookingBaseUrl();
+      return;
+    }
     refreshClock();
     if (!selected || selected < today) selected = today;
     const [y, m] = selected.split('-').map(Number);
     view = new Date(y, m - 1, 1);
-    dialog.showModal();
+    if (!dialog.open) dialog.showModal();
     if (data) render();
     load(); // selalu ambil data terbaru setiap pop-up dibuka
   });

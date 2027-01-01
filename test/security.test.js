@@ -126,7 +126,7 @@ test('landing GAS: config jahat dibersihkan di server (URL, ikon, ukuran, logo S
   const c = g.get().config;
   assert.equal(c.bookingUrl, '/booking'); assert.equal(c.contactUrl, ''); assert.equal(c.ogImage, ''); assert.equal(c.logoDataUrl, '');
   assert.equal(c.highlights.length, 8); assert.ok(c.highlights.every((h) => h.icon === 'home' && h.text.length === 80));
-  assert.equal(c.testimonials.length, 12); assert.ok(c.testimonials.every((t) => t.family.length === 80 && t.quote.length === 500 && t.photo === ''));
+  assert.equal(c.testimonials.length, 12); assert.ok(c.testimonials.every((t) => t.family.length === 80 && t.quote.length === 3000 && t.photo === ''));
   assert.equal(c.slideInterval, 15); assert.equal(c.driveFolderId, '');
 });
 
