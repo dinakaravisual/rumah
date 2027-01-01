@@ -32,7 +32,7 @@
       : null;
 
     targets.forEach(function (el, idx) {
-      if (el.closest('[role="dialog"]') || el.hidden || el.classList.contains('dina-reveal')) return;
+      if (el.closest('#admin-modal, .modal-backdrop, [role="dialog"]') || el.hidden || el.classList.contains('dina-reveal')) return;
       el.classList.add('dina-reveal');
       if (reduced || idx < 2 || !io) {
         requestAnimationFrame(function () {
