@@ -966,26 +966,122 @@
       }
     }
 
-    function toggleMobileCard(el) {
-      if (window.innerWidth <= 960 && el) {
-        const wasExpanded = el.classList.contains('is-expanded');
-        document.querySelectorAll('.testi-card').forEach(c => {
-          c.classList.remove('is-expanded');
-          c.setAttribute('aria-expanded', 'false');
-        });
-        if (!wasExpanded) {
-          el.classList.add('is-expanded');
-          el.setAttribute('aria-expanded', 'true');
-          requestAnimationFrame(() => {
-            const stickyHead = document.querySelector('.testi-sticky-head');
-            const headH = stickyHead ? stickyHead.getBoundingClientRect().height : 0;
-            const rect = el.getBoundingClientRect();
-            if (rect.top < headH + 12) {
-              window.scrollBy({ top: rect.top - headH - 12, behavior: 'smooth' });
-            }
-          });
-        }
+    let mobileScrollRaf = 0;
+    function cancelMobileScrollAnim() {
+      if (mobileScrollRaf) {
+        cancelAnimationFrame(mobileScrollRaf);
+        mobileScrollRaf = 0;
       }
+    }
+    window.addEventListener('touchstart', cancelMobileScrollAnim, { passive: true });
+    window.addEventListener('wheel', cancelMobileScrollAnim, { passive: true });
+
+    function smoothScrollToY(targetY, durationMs) {
+      cancelMobileScrollAnim();
+      const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const clamped = Math.max(0, targetY);
+      if (reduced || !durationMs) {
+        window.scrollTo(0, clamped);
+        return;
+      }
+      const startY = window.scrollY || window.pageYOffset || 0;
+      const diff = clamped - startY;
+      if (Math.abs(diff) < 3) return;
+      const t0 = performance.now();
+      const setY = (y) => {
+        try { window.scrollTo({ top: y, behavior: 'instant' }); }
+        catch (e) { window.scrollTo(0, y); }
+      };
+      function step(now) {
+        const p = Math.min(1, (now - t0) / durationMs);
+        const ease = 1 - Math.pow(1 - p, 3);
+        setY(startY + diff * ease);
+        if (p < 1) mobileScrollRaf = requestAnimationFrame(step);
+        else mobileScrollRaf = 0;
+      }
+      mobileScrollRaf = requestAnimationFrame(step);
+    }
+
+    function animateMobileCardHeight(card, expand) {
+      const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (card._animEnd) {
+        card.removeEventListener('transitionend', card._animEnd);
+        clearTimeout(card._animTimer);
+        card._animEnd = null;
+      }
+      if (reduced) {
+        card.style.transition = '';
+        card.style.height = '';
+        card.style.maxHeight = '';
+        card.classList.toggle('is-expanded', expand);
+        card.setAttribute('aria-expanded', String(expand));
+        return;
+      }
+      const startH = card.getBoundingClientRect().height;
+      card.style.transition = 'none';
+      card.style.maxHeight = 'none';
+      card.style.height = startH + 'px';
+
+      card.classList.toggle('is-expanded', expand);
+      card.setAttribute('aria-expanded', String(expand));
+
+      card.style.height = expand ? 'auto' : '235px';
+      const targetH = expand ? Math.max(235, card.scrollHeight) : 235;
+
+      card.style.height = startH + 'px';
+      void card.offsetHeight;
+      card.style.transition = expand
+        ? 'height 0.44s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.38s ease, opacity 0.32s ease'
+        : 'height 0.36s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.3s ease, opacity 0.28s ease';
+      card.style.height = targetH + 'px';
+
+      const finish = () => {
+        card.removeEventListener('transitionend', onEnd);
+        clearTimeout(card._animTimer);
+        card._animEnd = null;
+        card.style.transition = '';
+        card.style.height = '';
+        card.style.maxHeight = '';
+      };
+      const onEnd = (e) => { if (e.propertyName === 'height') finish(); };
+      card._animEnd = onEnd;
+      card.addEventListener('transitionend', onEnd);
+      card._animTimer = setTimeout(finish, 520);
+    }
+
+    function toggleMobileCard(el) {
+      if (window.innerWidth > 960 || !el) return;
+      const row = document.getElementById('render-testimonials');
+      const wasExpanded = el.classList.contains('is-expanded');
+      const cards = [...document.querySelectorAll('.testi-card:not([data-testi-clone="1"])')];
+      const clickedRect = el.getBoundingClientRect();
+      const currentScrollY = window.scrollY || window.pageYOffset || 0;
+
+      // Hitung penyusutan kartu terbuka yang posisinya di atas kartu yang baru diklik agar fokus scroll presisi
+      let aboveCollapseDelta = 0;
+      cards.forEach(c => {
+        if (c !== el && c.classList.contains('is-expanded')) {
+          const r = c.getBoundingClientRect();
+          if (r.top < clickedRect.top) aboveCollapseDelta += Math.max(0, r.height - 235);
+          animateMobileCardHeight(c, false);
+        }
+      });
+
+      if (wasExpanded) {
+        animateMobileCardHeight(el, false);
+        if (row) row.classList.remove('has-mobile-open');
+        return;
+      }
+
+      animateMobileCardHeight(el, true);
+      if (row) row.classList.add('has-mobile-open');
+
+      // Fokuskan layar secara halus tepat ke kartu testimoni yang diklik (dengan ruang napas rapi di bawah sticky header)
+      const stickyHead = document.querySelector('.testi-sticky-head');
+      const headH = stickyHead ? stickyHead.getBoundingClientRect().height : 0;
+      const finalCardTop = (clickedRect.top + currentScrollY) - aboveCollapseDelta;
+      const targetScrollY = finalCardTop - headH - 20;
+      smoothScrollToY(targetScrollY, 460);
     }
 
     /* ================= ADMIN DASHBOARD LOGIC ================= */
