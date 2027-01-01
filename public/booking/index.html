@@ -108,6 +108,137 @@
     }
     .prefill-banner.hidden { display: none; }
     @keyframes prefillSlideIn { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+
+    /* ==================== ADMIN BOOKING WORKSPACE (Brightly & Nexus clean style) ==================== */
+    body.admin-mode { background-color: #F6F8F7 !important; color: #14231C; }
+    body.admin-mode .bg-wrapper,
+    body.admin-mode .bg-overlay,
+    body.admin-mode > header { display: none !important; }
+
+    .ba-shell {
+      display: grid;
+      grid-template-columns: 244px minmax(0, 1fr);
+      min-height: 100vh;
+      min-height: 100dvh;
+      background: #F6F8F7;
+    }
+    .ba-sidebar {
+      position: sticky; top: 0; height: 100vh; height: 100dvh;
+      background: #FFFFFF; border-right: 1px solid #E5ECE8;
+      display: flex; flex-direction: column; justify-content: space-between;
+      padding: 1.15rem 0.9rem 1rem; overflow-y: auto; z-index: 30;
+    }
+    .ba-brand {
+      display: flex; align-items: center; gap: 0.65rem;
+      padding: 0.25rem 0.4rem 1rem; border-bottom: 1px solid #E5ECE8; margin-bottom: 0.9rem;
+    }
+    .ba-logo {
+      width: 36px; height: 36px; border-radius: 10px;
+      background: #132A23; color: #FFFFFF;
+      display: grid; place-items: center; font-weight: 800; font-size: 1rem; flex-shrink: 0;
+    }
+    .ba-group {
+      font-size: 10px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase;
+      color: #8A9A92; padding: 0 0.65rem; margin: 0.95rem 0 0.35rem;
+    }
+    .ba-nav-btn {
+      width: 100%; display: flex; align-items: center; gap: 0.6rem;
+      padding: 0.6rem 0.72rem; border-radius: 11px; border: 0;
+      background: transparent; color: #4A5D54;
+      font-size: 0.8125rem; font-weight: 600; text-align: left; cursor: pointer;
+      margin-bottom: 0.2rem; transition: background 0.15s ease, color 0.15s ease;
+    }
+    .ba-nav-btn:hover { background: #F4F7F5; color: #132A23; }
+    .ba-nav-btn.is-active { background: #EAF6EF; color: #132A23; font-weight: 800; }
+    .ba-nav-btn.is-active .ba-ico { color: #169C62; }
+    .ba-badge {
+      margin-left: auto; font-size: 10.5px; font-weight: 700;
+      background: #F1F5F2; color: #5C6E65; padding: 2px 8px; border-radius: 999px;
+    }
+    .ba-nav-btn.is-active .ba-badge { background: #132A23; color: #FFFFFF; }
+    .ba-drawer-backdrop { display: none; }
+
+    .ba-main { display: flex; flex-direction: column; min-width: 0; }
+    .ba-topbar {
+      position: sticky; top: 0; z-index: 20;
+      min-height: 62px; background: #FFFFFF; border-bottom: 1px solid #E5ECE8;
+      padding: 0.65rem 1.5rem; display: flex; align-items: center; justify-content: space-between; gap: 0.75rem;
+    }
+    .ba-menu-btn {
+      display: none; align-items: center; gap: 0.4rem;
+      padding: 0.45rem 0.75rem; border-radius: 10px; border: 1px solid #D7E2DC;
+      background: #F6F8F7; color: #132A23; font-size: 0.78rem; font-weight: 700; cursor: pointer;
+    }
+    .ba-workspace { flex: 1; padding: 1.4rem 1.5rem 6rem; max-width: 1320px; width: 100%; margin: 0 auto; }
+
+    /* Clean white cards inside Admin Booking */
+    .ba-card { background: #FFFFFF; border: 1px solid #E5ECE8; border-radius: 16px; box-shadow: 0 4px 16px -12px rgba(19, 42, 35, 0.14); }
+    .ba-kpi-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.85rem; }
+    .ba-kpi { background: #FFFFFF; border: 1px solid #E5ECE8; border-radius: 16px; padding: 1rem 1.1rem; box-shadow: 0 4px 14px -12px rgba(19, 42, 35, 0.14); }
+
+    /* Bookings Table + Inline Status/Payment Pill Dropdowns */
+    .ba-table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    .ba-table { width: 100%; border-collapse: collapse; min-width: 820px; }
+    .ba-table thead th {
+      text-align: left; font-size: 11px; font-weight: 700; color: #7C8D84;
+      padding: 0.72rem 1rem; background: #FAFDFB; border-bottom: 1px solid #E5ECE8; white-space: nowrap;
+    }
+    .ba-table tbody tr { border-bottom: 1px solid #F0F4F2; transition: background 0.15s ease; cursor: pointer; }
+    .ba-table tbody tr:last-child { border-bottom: 0; }
+    .ba-table tbody tr:hover { background: #FAFDFB; }
+    .ba-table tbody td { padding: 0.82rem 1rem; font-size: 12.5px; vertical-align: middle; }
+
+    .ba-select-pill {
+      appearance: none; -webkit-appearance: none;
+      border-radius: 999px; border: 1px solid transparent;
+      padding: 0.32rem 1.65rem 0.32rem 0.72rem;
+      font-size: 11.5px; font-weight: 700; line-height: 1.25;
+      cursor: pointer; outline: none; white-space: nowrap;
+      background-repeat: no-repeat;
+      background-position: right 0.52rem center;
+      background-size: 11px 11px;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%2333413B' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 8 10 12 14 8'/%3E%3C/svg%3E");
+      transition: box-shadow 0.15s ease, transform 0.15s ease, opacity 0.15s ease;
+    }
+    .ba-select-pill:hover { filter: brightness(0.96); }
+    .ba-select-pill:focus-visible { box-shadow: 0 0 0 2.5px rgba(19, 42, 35, 0.25); }
+    .ba-select-pill.is-busy { opacity: 0.55; pointer-events: none; }
+    .ba-pill-amber { background-color: #FEF3C7; color: #92400E; border-color: #FDE68A; }
+    .ba-pill-sky { background-color: #E0F2FE; color: #075985; border-color: #BAE6FD; }
+    .ba-pill-emerald { background-color: #DCFCE7; color: #166534; border-color: #BBF7D0; }
+    .ba-pill-red { background-color: #FEE2E2; color: #991B1B; border-color: #FECACA; }
+    .ba-pill-gray { background-color: #F1F5F2; color: #4A5D54; border-color: #DCE5DF; }
+
+    .ba-mobile-cards { display: none; }
+    .ba-desktop-table { display: block; }
+
+    .ba-toast {
+      position: fixed; left: 50%; top: 1rem; transform: translateX(-50%) translateY(-16px);
+      background: #132A23; color: #FFFFFF; padding: 0.62rem 1.15rem; border-radius: 999px;
+      font-size: 12px; font-weight: 700; z-index: 90; opacity: 0; pointer-events: none;
+      box-shadow: 0 12px 28px rgba(10, 24, 17, 0.35);
+      transition: opacity 0.22s ease, transform 0.22s ease;
+    }
+    .ba-toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    @media (max-width: 960px) {
+      .ba-shell { grid-template-columns: 1fr; }
+      .ba-sidebar {
+        position: fixed; top: 0; left: 0; bottom: 0; width: 262px; z-index: 48;
+        transform: translateX(-105%); transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+        box-shadow: 14px 0 36px rgba(10, 24, 17, 0.28);
+      }
+      .ba-shell.drawer-open .ba-sidebar { transform: translateX(0); }
+      .ba-shell.drawer-open .ba-drawer-backdrop {
+        display: block; position: fixed; inset: 0; z-index: 46; background: rgba(15, 29, 22, 0.42);
+      }
+      .ba-menu-btn { display: inline-flex; }
+      .ba-topbar { padding: 0.65rem 1rem; }
+      .ba-workspace { padding: 1rem 1rem 6rem; }
+      .ba-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.65rem; }
+      .ba-desktop-table { display: none; }
+      .ba-mobile-cards { display: flex; flex-direction: column; gap: 0.75rem; }
+    }
 </style>
 </head>
 <body class="min-h-screen antialiased selection:bg-[#132A23] selection:text-white">
@@ -505,220 +636,302 @@
     </div>
   </div>
 
-  <!-- ==================== VENDOR ADMIN DASHBOARD VIEW ==================== -->
-  <section id="adminView" class="hidden max-w-6xl mx-auto px-4 pb-28 pt-2 relative z-10">
-    <div class="glass-panel rounded-[28px] p-5 sm:p-7 space-y-6">
-      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#132A23]/10 pb-4">
+  <!-- ==================== VENDOR ADMIN DASHBOARD VIEW (Brightly & Nexus Clean Sidebar) ==================== -->
+  <section id="adminView" class="hidden relative z-10">
+    <div id="adminShell" class="ba-shell">
+      <div class="ba-drawer-backdrop" onclick="toggleBookingAdminDrawer(false)"></div>
+
+      <!-- LEFT SIDEBAR -->
+      <aside class="ba-sidebar" aria-label="Navigasi Admin Booking">
         <div>
-          <span class="text-[11px] font-bold uppercase tracking-wider text-[#5C7C68]">Dashboard Pengelola</span>
-          <h2 class="text-xl font-extrabold text-[#132A23]">Berkunjung ke RUMAH</h2>
-        </div>
-        <div class="flex items-center gap-2">
-          <button type="button" onclick="exitAdminDashboard()" class="bg-white hover:bg-red-50 text-[#132A23] border border-[#132A23]/15 text-xs font-bold px-4 py-2 rounded-xl flex items-center gap-1.5 transition">
-            <i data-lucide="log-out" class="w-3.5 h-3.5"></i> Kembali ke Form Publik
+          <div class="ba-brand">
+            <div class="ba-logo">r.</div>
+            <div class="min-w-0">
+              <div class="text-sm font-extrabold text-[#132A23] leading-tight">Booking Admin</div>
+              <div class="text-[11px] text-[#5C6E65] truncate">Berkunjung ke RUMAH</div>
+            </div>
+          </div>
+
+          <div class="ba-group" style="margin-top:0;">Operasional</div>
+          <button type="button" onclick="switchAdminTab('bookings')" id="tabBtn_bookings" class="admin-tab ba-nav-btn is-active">
+            <i data-lucide="calendar-check" class="ba-ico w-4 h-4 shrink-0"></i>
+            <span class="truncate">Booking &amp; Invoice</span>
+            <span id="sbCountBookings" class="ba-badge">0</span>
+          </button>
+          <button type="button" onclick="switchAdminTab('blocks')" id="tabBtn_blocks" class="admin-tab ba-nav-btn">
+            <i data-lucide="calendar-off" class="ba-ico w-4 h-4 shrink-0"></i>
+            <span class="truncate">Jadwal Terisi</span>
+          </button>
+
+          <div class="ba-group">Katalog &amp; Harga</div>
+          <button type="button" onclick="switchAdminTab('packages')" id="tabBtn_packages" class="admin-tab ba-nav-btn">
+            <i data-lucide="package" class="ba-ico w-4 h-4 shrink-0"></i>
+            <span class="truncate">Paket &amp; Tipe Sesi</span>
+          </button>
+          <button type="button" onclick="switchAdminTab('addons')" id="tabBtn_addons" class="admin-tab ba-nav-btn">
+            <i data-lucide="plus-circle" class="ba-ico w-4 h-4 shrink-0"></i>
+            <span class="truncate">Add-Ons</span>
+          </button>
+          <button type="button" onclick="switchAdminTab('discounts')" id="tabBtn_discounts" class="admin-tab ba-nav-btn">
+            <i data-lucide="tag" class="ba-ico w-4 h-4 shrink-0"></i>
+            <span class="truncate">Promo &amp; Diskon</span>
+            <span id="sbCountPromos" class="ba-badge">0</span>
+          </button>
+
+          <div class="ba-group">Pengaturan</div>
+          <button type="button" onclick="switchAdminTab('branding')" id="tabBtn_branding" class="admin-tab ba-nav-btn">
+            <i data-lucide="settings" class="ba-ico w-4 h-4 shrink-0"></i>
+            <span class="truncate">Logo &amp; Rekening</span>
           </button>
         </div>
-      </div>
 
-      <!-- Admin Sub-Tabs -->
-      <div class="flex flex-wrap gap-2">
-        <button type="button" onclick="switchAdminTab('bookings')" id="tabBtn_bookings" class="admin-tab bg-[#132A23] text-white text-xs font-bold px-4 py-2 rounded-xl">Booking &amp; Invoice</button>
-        <button type="button" onclick="switchAdminTab('packages')" id="tabBtn_packages" class="admin-tab bg-white/75 text-[#132A23] text-xs font-bold px-4 py-2 rounded-xl">Paket &amp; Tipe Sesi</button>
-        <button type="button" onclick="switchAdminTab('blocks')" id="tabBtn_blocks" class="admin-tab bg-white/75 text-[#132A23] text-xs font-bold px-4 py-2 rounded-xl">Jadwal Terisi</button>
-        <button type="button" onclick="switchAdminTab('addons')" id="tabBtn_addons" class="admin-tab bg-white/75 text-[#132A23] text-xs font-bold px-4 py-2 rounded-xl">Add-Ons</button>
-        <button type="button" onclick="switchAdminTab('discounts')" id="tabBtn_discounts" class="admin-tab bg-white/75 text-[#132A23] text-xs font-bold px-4 py-2 rounded-xl">Mode Diskon &amp; Promo</button>
-        <button type="button" onclick="switchAdminTab('branding')" id="tabBtn_branding" class="admin-tab bg-white/75 text-[#132A23] text-xs font-bold px-4 py-2 rounded-xl">Logo, Sampul &amp; Rekening</button>
-      </div>
-
-      <!-- TAB 1: BOOKINGS & INVOICE -->
-      <div id="adminTab_bookings" class="space-y-4">
-        <div id="bookingStats" class="grid grid-cols-2 lg:grid-cols-4 gap-3"></div>
-        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
-          <div id="bookingFilterBar" class="flex flex-wrap gap-2"></div>
-          <input type="text" id="bookingSearch" oninput="renderAdminBookings()" placeholder="Cari nama klien / ID..." class="glass-input rounded-xl px-3 py-2 text-xs md:w-64" />
+        <div class="pt-3 mt-4 border-t border-[#E5ECE8]">
+          <button type="button" onclick="exitAdminDashboard()" class="w-full bg-[#F6F8F7] hover:bg-red-50 hover:text-red-800 text-[#4A5D54] border border-[#E5ECE8] text-xs font-bold px-3 py-2.5 rounded-xl flex items-center justify-center gap-1.5 transition">
+            <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
+            <span>Kembali ke Form Publik</span>
+          </button>
         </div>
-        <div id="adminBookingsList" class="space-y-3"></div>
-      </div>
+      </aside>
 
-      <div id="adminTab_blocks" class="space-y-4 hidden">
-        <div class="bg-white/85 rounded-2xl p-4 border border-[#132A23]/10 space-y-3">
-          <div>
-            <h3 class="text-sm font-extrabold text-[#132A23]">Jadwal Terisi (pekerjaan lain)</h3>
-            <p class="text-[11px] text-[#5C7C68] mt-1">Tanggal di sini tampil sebagai "Penuh" di kalender booking klien dan tidak bisa dipesan. Catatan hanya terlihat olehmu.</p>
-          </div>
-          <div class="grid grid-cols-1 md:grid-cols-12 gap-2 items-end">
-            <label class="md:col-span-3 text-[10px] font-bold text-[#5C7C68]">Mulai<input type="date" id="blockStart" class="glass-input w-full rounded-xl px-2.5 py-2 text-xs mt-0.5" /></label>
-            <label class="md:col-span-3 text-[10px] font-bold text-[#5C7C68]">Selesai (kosongkan jika 1 hari)<input type="date" id="blockEnd" class="glass-input w-full rounded-xl px-2.5 py-2 text-xs mt-0.5" /></label>
-            <label class="md:col-span-4 text-[10px] font-bold text-[#5C7C68]">Catatan<input type="text" id="blockNote" maxlength="80" placeholder="mis. Wedding klien lain" class="glass-input w-full rounded-xl px-2.5 py-2 text-xs mt-0.5" /></label>
-            <div class="md:col-span-2"><button type="button" onclick="addBlock()" class="w-full bg-[#132A23] text-white text-xs font-bold px-3 py-2 rounded-xl">Tambah</button></div>
-          </div>
-          <div class="grid grid-cols-2 md:grid-cols-12 gap-2 items-end">
-            <label class="md:col-span-3 text-[10px] font-bold text-[#5C7C68]">Jam mulai (opsional)<input type="time" id="blockTimeStart" class="glass-input w-full rounded-xl px-2.5 py-2 text-xs mt-0.5" /></label>
-            <label class="md:col-span-3 text-[10px] font-bold text-[#5C7C68]">Jam selesai (opsional)<input type="time" id="blockTimeEnd" class="glass-input w-full rounded-xl px-2.5 py-2 text-xs mt-0.5" /></label>
-            <p class="col-span-2 md:col-span-6 text-[11px] text-[#5C7C68]">Kosongkan jam untuk memblokir seharian. Jam hanya untuk satu tanggal; jam lain di hari itu tetap bisa dipesan.</p>
-          </div>
-        </div>
-        <div class="bg-white/85 rounded-2xl p-4 border border-[#132A23]/10 space-y-3">
-          <div>
-            <h3 class="text-sm font-extrabold text-[#132A23]">Aturan Sesi per Hari</h3>
-            <p class="text-[11px] text-[#5C7C68] mt-1">Sebuah tanggal baru "Penuh" setelah kuota sesinya tercapai. Sebelum itu klien hanya bisa memilih jam yang tidak bentrok.</p>
-          </div>
-          <div class="grid grid-cols-2 md:grid-cols-12 gap-2 items-end">
-            <label class="md:col-span-4 text-[10px] font-bold text-[#5C7C68]">Maksimal sesi per hari<input type="number" id="ruleMaxSessions" min="1" max="10" class="glass-input w-full rounded-xl px-2.5 py-2 text-xs mt-0.5" /></label>
-            <label class="md:col-span-4 text-[10px] font-bold text-[#5C7C68]">Jeda antar sesi (menit)<input type="number" id="ruleBuffer" min="0" max="240" step="15" class="glass-input w-full rounded-xl px-2.5 py-2 text-xs mt-0.5" /></label>
-            <div class="col-span-2 md:col-span-4"><button type="button" onclick="saveSessionRules()" class="w-full bg-[#132A23] text-white text-xs font-bold px-3 py-2 rounded-xl">Simpan Aturan</button></div>
-          </div>
-        </div>
-        <div id="blocksList" class="space-y-2"></div>
-        <p class="text-[11px] text-[#5C7C68]">Ingin otomatis dari Google Calendar pekerjaan lain? Lihat SETUP.md bagian 8 (Script Property <code>BLOCK_CALENDAR_IDS</code>).</p>
-      </div>
-
-      <!-- TAB 2: PACKAGES & SESSION TYPES -->
-      <div id="adminTab_packages" class="hidden space-y-6">
-        <datalist id="featureLabels">
-          <option value="Durasi"></option><option value="Semua file asli"></option><option value="Foto edit"></option>
-          <option value="Foto cetak"></option><option value="Photobook / Album"></option><option value="Video"></option>
-          <option value="Jumlah orang"></option><option value="Lokasi"></option>
-        </datalist>
-        <div class="bg-white/75 rounded-2xl p-4 border border-[#132A23]/10 space-y-3 max-w-2xl">
-          <div>
-            <h3 class="text-sm font-extrabold text-[#132A23]">Biaya Peserta Tambahan</h3>
-            <p class="text-[11px] text-[#5C7C68] mt-0.5">Orang di atas jumlah yang sudah termasuk paket dikenakan biaya per orang. Isi biaya 0 untuk menonaktifkan. Promo tidak memotong biaya ini. Tekan <strong>Simpan Semua Perubahan</strong> setelah mengubah.</p>
-          </div>
-          <div class="grid grid-cols-2 gap-3">
-            <label class="text-[10px] font-bold text-[#5C7C68]">Sudah termasuk (orang)<input type="number" id="settingIncludedPeople" min="1" max="50" oninput="updateExtraPeopleSetting()" class="glass-input w-full rounded-xl px-2.5 py-2 text-xs mt-0.5" /></label>
-            <label class="text-[10px] font-bold text-[#5C7C68]">Biaya per orang tambahan (Rp)<input type="number" id="settingExtraFee" min="0" step="1000" oninput="updateExtraPeopleSetting()" class="glass-input w-full rounded-xl px-2.5 py-2 text-xs mt-0.5" /></label>
-          </div>
-        </div>
-        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          <div class="lg:col-span-2 bg-white/75 rounded-2xl p-4 border border-[#132A23]/10 space-y-3">
-            <div>
-              <h3 class="text-sm font-extrabold text-[#132A23]">Paket Fotografi</h3>
-              <p class="text-[11px] text-[#5C7C68] mt-0.5">Tahan ikon ⠿ lalu geser untuk mengubah urutan (atau pakai tombol ▲▼). Perubahan baru tampil ke klien setelah menekan <strong>Simpan Semua Perubahan</strong>.</p>
-            </div>
-            <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
-              <input type="text" id="newPkgName" placeholder="Nama paket baru" class="sm:col-span-6 glass-input rounded-xl px-3 py-2 text-xs" />
-              <input type="number" id="newPkgPrice" placeholder="Harga (Rp)" class="sm:col-span-4 glass-input rounded-xl px-3 py-2 text-xs" />
-              <button type="button" onclick="addPackageItem()" class="sm:col-span-2 bg-[#132A23] text-white text-xs font-bold px-3 py-2 rounded-xl">+ Tambah</button>
-            </div>
-            <div id="adminPackagesList" class="space-y-3 pt-1"></div>
-          </div>
-
-          <div class="bg-white/75 rounded-2xl p-4 border border-[#132A23]/10 space-y-3 self-start">
-            <div>
-              <h3 class="text-sm font-extrabold text-[#132A23]">Tipe Sesi Keluarga</h3>
-              <p class="text-[11px] text-[#5C7C68] mt-0.5">Nama bisa diedit langsung dan diurutkan dengan geser.</p>
-            </div>
-            <div class="flex gap-2">
-              <input type="text" id="newSessionTypeInput" placeholder="Contoh: Newborn Lifestyle" class="glass-input flex-1 min-w-0 rounded-xl px-3 py-2 text-xs" />
-              <button type="button" onclick="addSessionType()" class="bg-[#132A23] text-white text-xs font-bold px-4 py-2 rounded-xl">Tambah</button>
-            </div>
-            <div id="adminSessionTypesList" class="space-y-2 pt-1"></div>
-          </div>
-        </div>
-      </div>
-
-      <!-- TAB 3: ADD-ONS -->
-      <div id="adminTab_addons" class="hidden space-y-4">
-        <div class="bg-white/75 rounded-2xl p-4 border border-[#132A23]/10 space-y-3 max-w-2xl">
-          <div>
-            <h3 class="text-sm font-extrabold text-[#132A23]">Layanan Tambahan (Add-Ons)</h3>
-            <p class="text-[11px] text-[#5C7C68] mt-0.5">Edit nama dan harga langsung, geser ⠿ untuk mengurutkan, lalu tekan <strong>Simpan Semua Perubahan</strong>.</p>
-          </div>
-          <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
-            <input type="text" id="newAddonName" placeholder="Nama add-on baru (mis: Album Cetak)" class="sm:col-span-6 glass-input rounded-xl px-3 py-2 text-xs" />
-            <input type="number" id="newAddonPrice" placeholder="Harga tambahan (Rp)" class="sm:col-span-4 glass-input rounded-xl px-3 py-2 text-xs" />
-            <button type="button" onclick="addAddonItem()" class="sm:col-span-2 bg-[#132A23] text-white text-xs font-bold px-3 py-2 rounded-xl">+ Tambah</button>
-          </div>
-          <div id="adminAddonsList" class="space-y-2 pt-1"></div>
-        </div>
-      </div>
-
-      <!-- TAB 4: PROMO & DISKON -->
-      <div id="adminTab_discounts" class="hidden space-y-4">
-        <div class="bg-white/80 rounded-2xl p-4 border border-[#132A23]/10 max-w-3xl space-y-3">
-          <div>
-            <h3 class="text-sm font-extrabold text-[#132A23]">Promo &amp; Diskon</h3>
-            <p class="text-[11px] text-[#5C7C68] mt-0.5">Buat beberapa promo sekaligus. Masing-masing punya potongan, paket sasaran, periode, dan hari berlaku sendiri. Tekan <strong>Simpan Semua Perubahan</strong> setelah selesai.</p>
-          </div>
-          <div class="flex flex-col sm:flex-row sm:items-end gap-2 justify-between">
-            <label class="text-[10px] font-bold text-[#5C7C68] sm:w-80">Jika beberapa promo cocok untuk satu booking
-              <select id="discountModeSelect" onchange="setDiscountMode(this.value)" class="glass-input w-full rounded-xl px-3 py-2 text-xs font-semibold mt-0.5">
-                <option value="best">Pakai potongan terbesar saja</option>
-                <option value="stack">Gabungkan semua potongan</option>
-              </select></label>
-            <button type="button" onclick="addPromo()" class="bg-[#132A23] text-white text-xs font-bold px-4 py-2 rounded-xl">+ Tambah Promo</button>
-          </div>
-          <div id="adminPromosList" class="space-y-3 pt-1"></div>
-        </div>
-      </div>
-
-      <!-- TAB 5: BRANDING, GOOGLE DRIVE COVER & REKENING -->
-      <div id="adminTab_branding" class="hidden space-y-4">
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
-          <div class="bg-white/75 rounded-2xl p-4 border border-[#132A23]/10 space-y-3">
-            <h3 class="text-sm font-extrabold text-[#132A23]">Tampilan Logo &amp; Sampul Google Drive</h3>
-            <div>
-              <label class="block text-xs font-bold text-[#132A23] mb-1">Link Foto Sampul (Google Drive / URL Gambar)</label>
-              <input type="text" id="settingCoverUrl" placeholder="Tempel link share Google Drive..." class="glass-input w-full rounded-xl px-3 py-2 text-xs" />
-            </div>
-            <div>
-              <label class="block text-xs font-bold text-[#132A23] mb-1">Tingkat Blur Sampul (<span id="blurValLabel">26</span>px)</label>
-              <input type="range" id="settingBlurRange" min="8" max="45" value="26" oninput="document.getElementById('blurValLabel').textContent=this.value" class="w-full accent-[#132A23]" />
-            </div>
-            <div>
-              <label class="block text-xs font-bold text-[#132A23] mb-1">Link Logo (URL gambar, mis. Cloudflare R2)</label>
-              <input type="text" id="settingLogoUrl" placeholder="https://studio-assets.bydinakara.com/logo/logo.png" class="glass-input w-full rounded-xl px-3 py-2 text-xs" />
-              <p class="text-[10px] text-[#5C7C68] mt-1 leading-snug">Dipakai lebih dulu daripada logo unggahan. Harus berawalan https:// dan bisa dibuka publik. Untuk mengganti logo, pakai nama file baru supaya tidak tertahan cache.</p>
-            </div>
-            <div>
-              <label class="block text-xs font-bold text-[#132A23] mb-1">Atau upload Logo PNG Transparan (Opsional)</label>
-              <input type="file" accept="image/png,image/webp" onchange="handleLogoUpload(event)" class="text-xs" />
-            </div>
-            <div>
-              <label class="block text-xs font-bold text-[#132A23] mb-1">Ukuran Logo (<span id="logoSizeLabel">84</span>px)</label>
-              <input type="range" id="settingLogoSize" min="50" max="160" value="84" oninput="document.getElementById('logoSizeLabel').textContent=this.value" class="w-full accent-[#132A23]" />
-            </div>
-            <div>
-              <label class="block text-xs font-bold text-[#132A23] mb-1">Deskripsi Singkat di Bawah Logo</label>
-              <input type="text" id="settingHeroDesc" class="glass-input w-full rounded-xl px-3 py-2 text-xs" />
-            </div>
-          </div>
-
-          <div class="bg-white/75 rounded-2xl p-4 border border-[#132A23]/10 space-y-3">
-            <h3 class="text-sm font-extrabold text-[#132A23]">Rekening Pembayaran &amp; Kontak WA</h3>
-            <div>
-              <label class="block text-xs font-bold text-[#132A23] mb-1">Nomor WhatsApp Admin (Format 628xxx)</label>
-              <input type="text" id="settingAdminWa" placeholder="6281234567890" class="glass-input w-full rounded-xl px-3 py-2 text-xs" />
-            </div>
-            <div>
-              <label class="block text-xs font-bold text-[#132A23] mb-1">Nama Pemilik Rekening</label>
-              <input type="text" id="settingAccountHolder" placeholder="Berkunjung ke RUMAH" class="glass-input w-full rounded-xl px-3 py-2 text-xs" />
-            </div>
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-              <div class="bg-white/70 rounded-xl p-3 border border-[#132A23]/10">
-                <div class="flex items-center justify-between mb-1">
-                  <label class="block text-xs font-bold text-[#132A23]">No. Rekening BCA</label>
-                  <label class="inline-flex items-center gap-1.5 text-[11px] font-extrabold text-[#132A23] cursor-pointer"><input type="checkbox" id="settingBcaActive" class="accent-[#132A23] w-4 h-4" /> Aktif</label>
-                </div>
-                <input type="text" id="settingBcaNo" class="glass-input w-full rounded-xl px-3 py-2 text-xs" />
-              </div>
-              <div class="bg-white/70 rounded-xl p-3 border border-[#132A23]/10">
-                <div class="flex items-center justify-between mb-1">
-                  <label class="block text-xs font-bold text-[#132A23]">No. Rekening Bank Jago</label>
-                  <label class="inline-flex items-center gap-1.5 text-[11px] font-extrabold text-[#132A23] cursor-pointer"><input type="checkbox" id="settingJagoActive" class="accent-[#132A23] w-4 h-4" /> Aktif</label>
-                </div>
-                <input type="text" id="settingJagoNo" class="glass-input w-full rounded-xl px-3 py-2 text-xs" />
-              </div>
-            </div>
-            <p class="text-[11px] text-[#5C7C68]">Rekening yang dimatikan tidak tampil di form klien, invoice, maupun template chat. Minimal satu rekening harus aktif agar booking bisa dilakukan.</p>
-            <button type="button" onclick="saveBrandingSettings()" class="bg-[#132A23] text-white text-xs font-bold px-5 py-2.5 rounded-xl mt-2">
-              Simpan Semua Pengaturan
+      <!-- MAIN WORKSPACE -->
+      <div class="ba-main">
+        <!-- STICKY TOP BAR -->
+        <div class="ba-topbar">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <button type="button" onclick="toggleBookingAdminDrawer()" class="ba-menu-btn" aria-label="Buka menu">
+              <i data-lucide="menu" class="w-4 h-4"></i>
+              <span>Menu</span>
             </button>
+            <div class="text-xs font-bold text-[#8A9A92] hidden sm:flex items-center gap-1.5">
+              <span>Booking Admin</span>
+              <span>/</span>
+              <strong id="baTopCrumb" class="text-[#132A23]">Booking &amp; Invoice</strong>
+            </div>
+            <strong id="baMobileCrumb" class="sm:hidden text-sm font-extrabold text-[#132A23] truncate">Booking &amp; Invoice</strong>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <span id="baTopSavePill" class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold bg-[#EAF6EF] text-[#166534] border border-[#C6E8D5]">✓ Semua tersimpan</span>
+            <button type="button" onclick="reloadAdminBookings()" class="bg-white hover:bg-[#F4F7F5] text-[#132A23] border border-[#D7E2DC] text-xs font-bold px-3 py-1.5 rounded-xl flex items-center gap-1.5 transition" title="Muat ulang data terbaru">
+              <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+              <span class="hidden sm:inline">Muat Ulang</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- CONTENT WORKSPACE -->
+        <div class="ba-workspace space-y-5">
+          <div>
+            <h2 id="baPageTitle" class="text-xl sm:text-2xl font-extrabold text-[#132A23] tracking-tight">Booking &amp; Invoice</h2>
+            <p id="baPageDesc" class="text-xs text-[#5C6E65] mt-0.5">Ubah status pembayaran atau booking langsung lewat dropdown, atau klik baris klien untuk detail lengkap.</p>
+          </div>
+
+          <!-- TAB 1: BOOKINGS & INVOICE -->
+          <div id="adminTab_bookings" class="space-y-4">
+            <div id="bookingStats" class="ba-kpi-grid"></div>
+
+            <div class="ba-card overflow-hidden">
+              <div class="p-3.5 sm:px-5 sm:py-3.5 border-b border-[#E5ECE8] flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                <div id="bookingFilterBar" class="flex flex-wrap gap-1.5"></div>
+                <div class="flex items-center gap-2.5">
+                  <div class="relative flex-1 lg:w-64">
+                    <input type="text" id="bookingSearch" oninput="renderAdminBookings()" placeholder="Cari nama klien / ID..." class="w-full bg-[#F6F8F7] focus:bg-white border border-[#DCE5DF] focus:border-[#132A23] rounded-xl pl-3.5 pr-3 py-2 text-xs font-medium text-[#14231C] outline-none transition" />
+                  </div>
+                  <span id="bookingCountLabel" class="hidden sm:inline text-[11px] font-semibold text-[#5C6E65] whitespace-nowrap"></span>
+                </div>
+              </div>
+              <div id="adminBookingsList" class="p-3 sm:p-0"></div>
+            </div>
+          </div>
+
+          <!-- TAB 2: JADWAL TERISI & ATURAN -->
+          <div id="adminTab_blocks" class="space-y-4 hidden">
+            <div class="ba-card p-4 sm:p-5 space-y-3">
+              <div>
+                <h3 class="text-sm font-extrabold text-[#132A23]">Blokir Tanggal / Jam Pekerjaan Lain</h3>
+                <p class="text-[11px] text-[#5C6E65] mt-0.5">Tanggal di sini tampil sebagai "Penuh" (atau sebagian terisi) di kalender booking klien. Catatan hanya terlihat oleh Anda.</p>
+              </div>
+              <div class="grid grid-cols-1 md:grid-cols-12 gap-2.5 items-end">
+                <label class="md:col-span-3 text-[11px] font-bold text-[#5C6E65]">Mulai<input type="date" id="blockStart" class="glass-input w-full rounded-xl px-3 py-2 text-xs mt-1" /></label>
+                <label class="md:col-span-3 text-[11px] font-bold text-[#5C6E65]">Selesai (kosongkan jika 1 hari)<input type="date" id="blockEnd" class="glass-input w-full rounded-xl px-3 py-2 text-xs mt-1" /></label>
+                <label class="md:col-span-4 text-[11px] font-bold text-[#5C6E65]">Catatan<input type="text" id="blockNote" maxlength="80" placeholder="mis. Wedding klien lain" class="glass-input w-full rounded-xl px-3 py-2 text-xs mt-1" /></label>
+                <div class="md:col-span-2"><button type="button" onclick="addBlock()" class="w-full bg-[#132A23] hover:bg-[#1F4035] text-white text-xs font-bold px-3 py-2.5 rounded-xl transition">+ Blokir</button></div>
+              </div>
+              <div class="grid grid-cols-2 md:grid-cols-12 gap-2.5 items-end">
+                <label class="md:col-span-3 text-[11px] font-bold text-[#5C6E65]">Jam mulai (opsional)<input type="time" id="blockTimeStart" class="glass-input w-full rounded-xl px-3 py-2 text-xs mt-1" /></label>
+                <label class="md:col-span-3 text-[11px] font-bold text-[#5C6E65]">Jam selesai (opsional)<input type="time" id="blockTimeEnd" class="glass-input w-full rounded-xl px-3 py-2 text-xs mt-1" /></label>
+                <p class="col-span-2 md:col-span-6 text-[11px] text-[#5C6E65]">Kosongkan jam untuk memblokir seharian. Jam hanya untuk satu tanggal; jam lain di hari itu tetap bisa dipesan.</p>
+              </div>
+            </div>
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+              <div class="lg:col-span-5 ba-card p-4 sm:p-5 space-y-3">
+                <div>
+                  <h3 class="text-sm font-extrabold text-[#132A23]">Aturan Sesi per Hari</h3>
+                  <p class="text-[11px] text-[#5C6E65] mt-0.5">Sebuah tanggal baru "Penuh" setelah kuota sesinya tercapai.</p>
+                </div>
+                <div class="grid grid-cols-2 gap-2.5">
+                  <label class="text-[11px] font-bold text-[#5C6E65]">Maks. sesi/hari<input type="number" id="ruleMaxSessions" min="1" max="10" class="glass-input w-full rounded-xl px-3 py-2 text-xs mt-1" /></label>
+                  <label class="text-[11px] font-bold text-[#5C6E65]">Jeda antar sesi (mnt)<input type="number" id="ruleBuffer" min="0" max="240" step="15" class="glass-input w-full rounded-xl px-3 py-2 text-xs mt-1" /></label>
+                </div>
+                <button type="button" onclick="saveSessionRules()" class="w-full bg-[#132A23] hover:bg-[#1F4035] text-white text-xs font-bold px-3 py-2.5 rounded-xl transition">Simpan Aturan</button>
+              </div>
+              <div class="lg:col-span-7 ba-card p-4 sm:p-5 space-y-3">
+                <div>
+                  <h3 class="text-sm font-extrabold text-[#132A23]">Daftar Jadwal Terblokir</h3>
+                  <p class="text-[11px] text-[#5C6E65] mt-0.5">Klik Hapus apabila tanggal tersebut kembali tersedia.</p>
+                </div>
+                <div id="blocksList" class="space-y-2"></div>
+                <p class="text-[11px] text-[#5C6E65] pt-1">Ingin otomatis dari Google Calendar pekerjaan lain? Lihat SETUP.md bagian 8 (<code>BLOCK_CALENDAR_IDS</code>).</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- TAB 3: PACKAGES & SESSION TYPES -->
+          <div id="adminTab_packages" class="hidden space-y-4">
+            <datalist id="featureLabels">
+              <option value="Durasi"></option><option value="Semua file asli"></option><option value="Foto edit"></option>
+              <option value="Foto cetak"></option><option value="Photobook / Album"></option><option value="Video"></option>
+              <option value="Jumlah orang"></option><option value="Lokasi"></option>
+            </datalist>
+            <div class="ba-card p-4 sm:p-5 space-y-3">
+              <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+                <div>
+                  <h3 class="text-sm font-extrabold text-[#132A23]">Biaya Peserta Tambahan</h3>
+                  <p class="text-[11px] text-[#5C6E65] mt-0.5">Orang di atas batas paket dikenakan biaya per orang (isi 0 untuk nonaktif). Promo tidak memotong biaya ini.</p>
+                </div>
+                <div class="grid grid-cols-2 gap-3 md:w-96 shrink-0">
+                  <label class="text-[10px] font-bold text-[#5C6E65]">Termasuk (orang)<input type="number" id="settingIncludedPeople" min="1" max="50" oninput="updateExtraPeopleSetting()" class="glass-input w-full rounded-xl px-3 py-2 text-xs mt-1" /></label>
+                  <label class="text-[10px] font-bold text-[#5C6E65]">Biaya / orang tambah (Rp)<input type="number" id="settingExtraFee" min="0" step="1000" oninput="updateExtraPeopleSetting()" class="glass-input w-full rounded-xl px-3 py-2 text-xs mt-1" /></label>
+                </div>
+              </div>
+            </div>
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 items-start">
+              <div class="lg:col-span-2 ba-card p-4 sm:p-5 space-y-3">
+                <div>
+                  <h3 class="text-sm font-extrabold text-[#132A23]">Paket Fotografi</h3>
+                  <p class="text-[11px] text-[#5C6E65] mt-0.5">Tahan ikon ⠿ lalu geser untuk mengubah urutan (atau pakai tombol ▲▼).</p>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
+                  <input type="text" id="newPkgName" placeholder="Nama paket baru" class="sm:col-span-6 glass-input rounded-xl px-3 py-2 text-xs" />
+                  <input type="number" id="newPkgPrice" placeholder="Harga (Rp)" class="sm:col-span-4 glass-input rounded-xl px-3 py-2 text-xs" />
+                  <button type="button" onclick="addPackageItem()" class="sm:col-span-2 bg-[#132A23] hover:bg-[#1F4035] text-white text-xs font-bold px-3 py-2 rounded-xl transition">+ Tambah</button>
+                </div>
+                <div id="adminPackagesList" class="space-y-3 pt-1"></div>
+              </div>
+
+              <div class="ba-card p-4 sm:p-5 space-y-3">
+                <div>
+                  <h3 class="text-sm font-extrabold text-[#132A23]">Tipe Sesi Keluarga</h3>
+                  <p class="text-[11px] text-[#5C6E65] mt-0.5">Nama bisa diedit langsung dan diurutkan dengan geser.</p>
+                </div>
+                <div class="flex gap-2">
+                  <input type="text" id="newSessionTypeInput" placeholder="Contoh: Newborn Lifestyle" class="glass-input flex-1 min-w-0 rounded-xl px-3 py-2 text-xs" />
+                  <button type="button" onclick="addSessionType()" class="bg-[#132A23] hover:bg-[#1F4035] text-white text-xs font-bold px-4 py-2 rounded-xl transition">Tambah</button>
+                </div>
+                <div id="adminSessionTypesList" class="space-y-2 pt-1"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- TAB 4: ADD-ONS -->
+          <div id="adminTab_addons" class="hidden space-y-4">
+            <div class="ba-card p-4 sm:p-5 space-y-3 max-w-3xl">
+              <div>
+                <h3 class="text-sm font-extrabold text-[#132A23]">Layanan Tambahan (Add-Ons)</h3>
+                <p class="text-[11px] text-[#5C6E65] mt-0.5">Edit nama, harga, tambahan durasi, atau diskon langsung, lalu tekan <strong>Simpan Semua Perubahan</strong>.</p>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
+                <input type="text" id="newAddonName" placeholder="Nama add-on baru (mis: Album Cetak)" class="sm:col-span-6 glass-input rounded-xl px-3 py-2 text-xs" />
+                <input type="number" id="newAddonPrice" placeholder="Harga tambahan (Rp)" class="sm:col-span-4 glass-input rounded-xl px-3 py-2 text-xs" />
+                <button type="button" onclick="addAddonItem()" class="sm:col-span-2 bg-[#132A23] hover:bg-[#1F4035] text-white text-xs font-bold px-3 py-2 rounded-xl transition">+ Tambah</button>
+              </div>
+              <div id="adminAddonsList" class="space-y-2.5 pt-1"></div>
+            </div>
+          </div>
+
+          <!-- TAB 5: PROMO & DISKON -->
+          <div id="adminTab_discounts" class="hidden space-y-4">
+            <div class="ba-card p-4 sm:p-5 max-w-4xl space-y-3">
+              <div class="flex flex-col sm:flex-row sm:items-end gap-3 justify-between">
+                <label class="text-[11px] font-bold text-[#5C6E65] sm:w-80">Jika beberapa promo cocok untuk satu booking
+                  <select id="discountModeSelect" onchange="setDiscountMode(this.value)" class="glass-input w-full rounded-xl px-3 py-2 text-xs font-semibold mt-1">
+                    <option value="best">Pakai potongan terbesar saja</option>
+                    <option value="stack">Gabungkan semua potongan</option>
+                  </select></label>
+                <button type="button" onclick="addPromo()" class="bg-[#132A23] hover:bg-[#1F4035] text-white text-xs font-bold px-4 py-2.5 rounded-xl transition">+ Tambah Promo</button>
+              </div>
+              <div id="adminPromosList" class="space-y-3 pt-1"></div>
+            </div>
+          </div>
+
+          <!-- TAB 6: BRANDING, GOOGLE DRIVE COVER & REKENING -->
+          <div id="adminTab_branding" class="hidden space-y-4">
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              <div class="ba-card p-4 sm:p-5 space-y-3">
+                <h3 class="text-sm font-extrabold text-[#132A23]">Tampilan Logo &amp; Sampul Halaman Booking</h3>
+                <div>
+                  <label class="block text-xs font-bold text-[#132A23] mb-1">Link Foto Sampul (Google Drive / URL Gambar)</label>
+                  <input type="text" id="settingCoverUrl" placeholder="Tempel link share Google Drive..." class="glass-input w-full rounded-xl px-3 py-2 text-xs" />
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-[#132A23] mb-1">Tingkat Blur Sampul (<span id="blurValLabel">26</span>px)</label>
+                  <input type="range" id="settingBlurRange" min="8" max="45" value="26" oninput="document.getElementById('blurValLabel').textContent=this.value" class="w-full accent-[#132A23]" />
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-[#132A23] mb-1">Link Logo (URL gambar, mis. Cloudflare R2)</label>
+                  <input type="text" id="settingLogoUrl" placeholder="https://studio-assets.bydinakara.com/logo/logo.png" class="glass-input w-full rounded-xl px-3 py-2 text-xs" />
+                  <p class="text-[10px] text-[#5C6E65] mt-1 leading-snug">Dipakai lebih dulu daripada logo unggahan. Harus berawalan https:// dan bisa dibuka publik.</p>
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-[#132A23] mb-1">Atau upload Logo PNG Transparan (Opsional)</label>
+                  <input type="file" accept="image/png,image/webp" onchange="handleLogoUpload(event)" class="text-xs" />
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-[#132A23] mb-1">Ukuran Logo (<span id="logoSizeLabel">84</span>px)</label>
+                  <input type="range" id="settingLogoSize" min="50" max="160" value="84" oninput="document.getElementById('logoSizeLabel').textContent=this.value" class="w-full accent-[#132A23]" />
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-[#132A23] mb-1">Deskripsi Singkat di Bawah Logo</label>
+                  <input type="text" id="settingHeroDesc" class="glass-input w-full rounded-xl px-3 py-2 text-xs" />
+                </div>
+              </div>
+
+              <div class="ba-card p-4 sm:p-5 space-y-3">
+                <h3 class="text-sm font-extrabold text-[#132A23]">Rekening Pembayaran &amp; Kontak WhatsApp</h3>
+                <div>
+                  <label class="block text-xs font-bold text-[#132A23] mb-1">Nomor WhatsApp Admin (Format 628xxx)</label>
+                  <input type="text" id="settingAdminWa" placeholder="6281234567890" class="glass-input w-full rounded-xl px-3 py-2 text-xs" />
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-[#132A23] mb-1">Nama Pemilik Rekening</label>
+                  <input type="text" id="settingAccountHolder" placeholder="Berkunjung ke RUMAH" class="glass-input w-full rounded-xl px-3 py-2 text-xs" />
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <div class="bg-[#FAFDFB] rounded-xl p-3 border border-[#E5ECE8]">
+                    <div class="flex items-center justify-between mb-1.5">
+                      <label class="block text-xs font-bold text-[#132A23]">No. Rekening BCA</label>
+                      <label class="inline-flex items-center gap-1.5 text-[11px] font-extrabold text-[#132A23] cursor-pointer"><input type="checkbox" id="settingBcaActive" class="accent-[#132A23] w-4 h-4" /> Aktif</label>
+                    </div>
+                    <input type="text" id="settingBcaNo" class="glass-input w-full rounded-xl px-3 py-2 text-xs" />
+                  </div>
+                  <div class="bg-[#FAFDFB] rounded-xl p-3 border border-[#E5ECE8]">
+                    <div class="flex items-center justify-between mb-1.5">
+                      <label class="block text-xs font-bold text-[#132A23]">No. Rekening Bank Jago</label>
+                      <label class="inline-flex items-center gap-1.5 text-[11px] font-extrabold text-[#132A23] cursor-pointer"><input type="checkbox" id="settingJagoActive" class="accent-[#132A23] w-4 h-4" /> Aktif</label>
+                    </div>
+                    <input type="text" id="settingJagoNo" class="glass-input w-full rounded-xl px-3 py-2 text-xs" />
+                  </div>
+                </div>
+                <p class="text-[11px] text-[#5C6E65]">Rekening yang dimatikan tidak tampil di form klien, invoice, maupun template chat. Minimal satu rekening harus aktif.</p>
+                <button type="button" onclick="saveBrandingSettings()" class="bg-[#132A23] hover:bg-[#1F4035] text-white text-xs font-bold px-5 py-2.5 rounded-xl mt-2 transition">
+                  Simpan Semua Pengaturan
+                </button>
+              </div>
+            </div>
           </div>
         </div>
       </div>
     </div>
+    <div id="baToast" class="ba-toast" role="status" aria-live="polite"></div>
   </section>
 
   <!-- Popup detail booking -->
@@ -2137,24 +2350,77 @@
       alert('Kata sandi tidak valid.');
     }
 
+    const ADMIN_TAB_INFO = {
+      bookings: { title: 'Booking & Invoice', desc: 'Ubah status pembayaran atau booking langsung lewat dropdown, atau klik baris klien untuk detail lengkap.' },
+      blocks: { title: 'Jadwal Terisi & Aturan', desc: 'Blokir tanggal/jam pekerjaan lain serta atur kuota sesi harian dan jeda antar sesi.' },
+      packages: { title: 'Paket & Tipe Sesi', desc: 'Kelola daftar paket fotografi, biaya peserta tambahan, serta pilihan tipe sesi keluarga.' },
+      addons: { title: 'Add-Ons (Layanan Tambahan)', desc: 'Atur layanan tambahan, harga, tambahan durasi, dan diskon add-on.' },
+      discounts: { title: 'Promo & Diskon', desc: 'Buat promo persen atau nominal dengan jadwal berlaku dan target paket tertentu.' },
+      branding: { title: 'Logo, Sampul & Rekening', desc: 'Kelola logo, foto sampul form publik, nomor WhatsApp admin, serta rekening pembayaran.' }
+    };
+
+    let baToastTimer = null;
+    function showBookingAdminToast(msg) {
+      const el = document.getElementById('baToast');
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(baToastTimer);
+      baToastTimer = setTimeout(() => el.classList.remove('show'), 2600);
+    }
+
+    function toggleBookingAdminDrawer(force) {
+      const shell = document.getElementById('adminShell');
+      if (!shell) return;
+      const open = typeof force === 'boolean' ? force : !shell.classList.contains('drawer-open');
+      shell.classList.toggle('drawer-open', open);
+    }
+
+    async function reloadAdminBookings() {
+      try {
+        showBookingAdminToast('Memuat data terbaru...');
+        const data = await adminApi('bookings');
+        state.bookings = data.bookings || [];
+        renderAdminBookings();
+        if (currentAdminTab === 'blocks') await loadBlocks();
+        showBookingAdminToast('✓ Data berhasil diperbarui');
+      } catch (e) {
+        alert('Gagal memuat ulang: ' + e.message);
+      }
+    }
+
+    function updateAdminSidebarBadges() {
+      const liveCount = state.bookings.filter(b => !b.archived && b.status !== 'Selesai' && b.status !== 'Dibatalkan').length;
+      const promoCount = (state.discounts || []).filter(d => d && d.enabled).length;
+      const bEl = document.getElementById('sbCountBookings');
+      const pEl = document.getElementById('sbCountPromos');
+      if (bEl) bEl.textContent = String(liveCount);
+      if (pEl) pEl.textContent = String(promoCount);
+    }
+
     function showAdminDashboard() {
+      document.body.classList.add('admin-mode');
       document.getElementById('clientView').classList.add('hidden');
       document.getElementById('adminView').classList.remove('hidden');
+      window.scrollTo(0, 0);
       switchAdminTab('bookings');
       renderAdminBookings();
       renderAdminPackagesAndTypes();
       renderAdminAddons();
       renderAdminPromos();
       loadBrandingInputs();
+      updateAdminSidebarBadges();
       lucide.createIcons();
     }
 
     function exitAdminDashboard(force) {
       if (!force && adminDirty && !confirm('Ada perubahan yang belum disimpan. Keluar tanpa menyimpan?')) return;
       adminDirty = false; brandingTouched = rulesTouched = false; currentAdminTab = 'bookings';
+      toggleBookingAdminDrawer(false);
       closeBookingDetail(true);
       fetch('/api/auth', { method: 'DELETE' }).catch(() => {});
       state.bookings = [];
+      document.body.classList.remove('admin-mode');
       document.getElementById('adminView').classList.add('hidden');
       document.getElementById('clientView').classList.remove('hidden');
       updateSaveBar();
@@ -2164,12 +2430,24 @@
     function switchAdminTab(tab) {
       ['bookings', 'packages', 'blocks', 'addons', 'discounts', 'branding'].forEach(t => {
         document.getElementById(`adminTab_${t}`).classList.toggle('hidden', t !== tab);
-        document.getElementById(`tabBtn_${t}`).className = `admin-tab text-xs font-bold px-4 py-2 rounded-xl ${t === tab ? 'bg-[#132A23] text-white' : 'bg-white/75 text-[#132A23]'}`;
+        const btn = document.getElementById(`tabBtn_${t}`);
+        if (btn) btn.classList.toggle('is-active', t === tab);
       });
       currentAdminTab = tab;
+      const info = ADMIN_TAB_INFO[tab] || ADMIN_TAB_INFO.bookings;
+      const c1 = document.getElementById('baTopCrumb');
+      const c2 = document.getElementById('baMobileCrumb');
+      const pt = document.getElementById('baPageTitle');
+      const pd = document.getElementById('baPageDesc');
+      if (c1) c1.textContent = info.title;
+      if (c2) c2.textContent = info.title;
+      if (pt) pt.textContent = info.title;
+      if (pd) pd.textContent = info.desc;
+      toggleBookingAdminDrawer(false);
       if (tab === 'discounts') renderAdminPromos();
       if (tab === 'blocks') loadBlocks();
       updateSaveBar();
+      updateAdminSidebarBadges();
     }
 
     function setDiscountMode(v) { state.settings.discountMode = v === 'stack' ? 'stack' : 'best'; markDirty(); }
@@ -2308,53 +2586,178 @@
 
     function renderBookingStats() {
       const live = state.bookings.filter(b => !b.archived && b.status !== 'Selesai' && b.status !== 'Dibatalkan');
-      const card = (label, val) => `<div class="bg-white/85 rounded-2xl p-4 border border-[#132A23]/10"><div class="text-[11px] text-[#5C7C68]">${label}</div><div class="text-lg font-extrabold text-[#132A23] mt-1">${val}</div></div>`;
+      const waitDp = live.filter(b => (b.status || 'Menunggu DP') === 'Menunggu DP').length;
+      const scheduled = live.filter(b => b.status === 'Terjadwal' || b.status === 'DP Diterima').length;
+      const done = state.bookings.filter(b => b.archived || b.status === 'Selesai').length;
+      const rev = live.reduce((s, b) => s + Number(b.totalPrice || 0), 0);
+      const card = (label, val, sub, subColor, iconBg, iconColor, iconText) => `
+        <div class="ba-kpi">
+          <div class="flex items-center justify-between gap-2 mb-2">
+            <span class="text-[11px] font-semibold text-[#5C6E65]">${label}</span>
+            <span class="w-7 h-7 rounded-lg flex items-center justify-center text-xs font-extrabold shrink-0" style="background:${iconBg};color:${iconColor};">${iconText}</span>
+          </div>
+          <div class="text-lg sm:text-xl font-extrabold text-[#132A23] tracking-tight tabular-nums">${val}</div>
+          <div class="text-[11px] font-semibold mt-1" style="color:${subColor};">${sub}</div>
+        </div>`;
       document.getElementById('bookingStats').innerHTML =
-        card('Booking Aktif', live.length) +
-        card('Terjadwal', live.filter(b => b.status === 'Terjadwal' || b.status === 'DP Diterima').length) +
-        card('Selesai & Arsip', state.bookings.filter(b => b.archived || b.status === 'Selesai').length) +
-        card('Estimasi Omzet Aktif', formatRp(live.reduce((s, b) => s + Number(b.totalPrice || 0), 0)));
+        card('Booking Aktif', live.length, `${waitDp} menunggu DP`, '#169C62', '#EAF6EF', '#169C62', '📋') +
+        card('Terjadwal', scheduled, 'Jadwal sudah terkunci', '#0284C7', '#E0F2FE', '#0284C7', '📅') +
+        card('Selesai & Arsip', done, 'Total riwayat sesi', '#5C6E65', '#F1F5F2', '#52635A', '✓') +
+        card('Estimasi Omzet Aktif', formatRp(rev), `Dari ${live.length} booking aktif`, '#169C62', '#FEF3C7', '#D97706', 'Rp');
+      updateAdminSidebarBadges();
     }
 
-    const STATUS_BADGE = {
-      'Menunggu DP': 'bg-amber-100 text-amber-900', 'Terjadwal': 'bg-sky-100 text-sky-900', 'DP Diterima': 'bg-sky-100 text-sky-900',
-      'Selesai': 'bg-emerald-100 text-emerald-900', 'Dibatalkan': 'bg-red-100 text-red-800'
+    const STATUS_PILL_CLS = {
+      'Menunggu DP': 'ba-pill-amber', 'Terjadwal': 'ba-pill-sky', 'DP Diterima': 'ba-pill-sky',
+      'Selesai': 'ba-pill-emerald', 'Dibatalkan': 'ba-pill-red'
     };
-    const PAY_BADGE = { 'Belum bayar': 'bg-amber-50 text-amber-800', 'DP': 'bg-sky-50 text-sky-800', 'Lunas': 'bg-emerald-50 text-emerald-800' };
+    const PAY_PILL_CLS = { 'Belum bayar': 'ba-pill-amber', 'DP': 'ba-pill-sky', 'Lunas': 'ba-pill-emerald' };
+    const AVATAR_PALETTE = [
+      ['#E6F4EC', '#14532D'], ['#E0F2FE', '#075985'], ['#FEF3C7', '#92400E'],
+      ['#EDE9FE', '#5B21B6'], ['#FCE7F3', '#9D174D']
+    ];
+    const SHORT_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
     const cleanNote = v => (v && String(v).trim() && String(v).trim() !== '-') ? String(v).trim() : '';
 
-    // Daftar ringkas: satu baris per klien, klik untuk membuka popup detail.
+    function initialsOf(name) {
+      const parts = String(name || '?').trim().split(/\s+/).filter(Boolean);
+      if (!parts.length) return '?';
+      return (parts.length === 1 ? parts[0].slice(0, 2) : parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+    }
+    function formatShortDate(iso) {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(String(iso || ''))) return iso || '-';
+      const [y, m, d] = iso.split('-').map(Number);
+      return `${d} ${SHORT_MONTHS[m - 1] || m} ${y}`;
+    }
+    function inlineSelectHTML(kind, b) {
+      const id = escapeHTML(b.id);
+      const isPay = kind === 'pay';
+      const cur = isPay ? (b.payment || 'Belum bayar') : (b.status || 'Menunggu DP');
+      const arr = isPay ? PAYMENT_STATUSES : BOOKING_STATUSES;
+      const list = arr.includes(cur) ? arr : [cur, ...arr];
+      const cls = (isPay ? PAY_PILL_CLS[cur] : STATUS_PILL_CLS[cur]) || 'ba-pill-gray';
+      const handler = isPay ? `inlineChangePayment(this,'${id}')` : `inlineChangeStatus(this,'${id}')`;
+      const aria = isPay ? `Ubah status pembayaran ${escapeHTML(b.clientName)}` : `Ubah status booking ${escapeHTML(b.clientName)}`;
+      return `<select class="ba-select-pill ${cls}" aria-label="${aria}" onclick="event.stopPropagation()" onchange="${handler}">${list.map(o => `<option value="${escapeHTML(o)}" ${o === cur ? 'selected' : ''}>${escapeHTML(o)}</option>`).join('')}</select>`;
+    }
+
+    async function inlineChangePayment(sel, id) {
+      sel.classList.add('is-busy');
+      const ok = await changeBookingPayment(id, sel.value);
+      if (ok) showBookingAdminToast('✓ Status pembayaran diperbarui');
+    }
+
+    async function inlineChangeStatus(sel, id) {
+      sel.classList.add('is-busy');
+      const ok = await changeBookingStatus(id, sel.value);
+      if (ok) showBookingAdminToast('✓ Status booking diperbarui');
+    }
+
+    // Daftar booking: Tabel per kolom rapi di Desktop + Kartu ringkas di HP, keduanya dengan dropdown status & pembayaran langsung.
     function renderAdminBookings() {
       renderBookingStats();
-      document.getElementById('bookingFilterBar').innerHTML = FILTERS.map(([key, label]) =>
-        `<button type="button" onclick="setBookingFilter('${key}')" class="text-xs font-bold px-3 py-1.5 rounded-lg ${bookingFilter === key ? 'bg-[#132A23] text-white' : 'bg-white/70 text-[#132A23]'}">${label}</button>`).join('');
+      const countFor = (key) => state.bookings.filter(b => key === 'archived' ? b.archived : (!b.archived && (key === 'all' || b.status === key))).length;
+      document.getElementById('bookingFilterBar').innerHTML = FILTERS.map(([key, label]) => {
+        const cnt = countFor(key);
+        const active = bookingFilter === key;
+        return `<button type="button" onclick="setBookingFilter('${key}')" class="text-xs font-bold px-3 py-1.5 rounded-lg transition ${active ? 'bg-[#132A23] text-white shadow-sm' : 'bg-[#F4F7F5] hover:bg-[#E8EFEA] text-[#4A5D54]'}">${label} <span class="opacity-75 font-semibold">(${cnt})</span></button>`;
+      }).join('');
 
       const q = (document.getElementById('bookingSearch')?.value || '').trim().toLowerCase();
       const list = state.bookings.filter(bookingMatchesFilter)
-        .filter(b => !q || `${b.clientName} ${b.id}`.toLowerCase().includes(q));
+        .filter(b => !q || `${b.clientName} ${b.id} ${b.packageName}`.toLowerCase().includes(q));
+      const countLbl = document.getElementById('bookingCountLabel');
+      if (countLbl) countLbl.textContent = `${list.length} klien`;
+
       const box = document.getElementById('adminBookingsList');
       if (!list.length) {
-        box.innerHTML = `<div class="text-xs text-[#5C7C68] bg-white/60 p-6 rounded-2xl text-center">Belum ada data pada kategori ini.</div>`;
+        box.innerHTML = `<div class="text-xs text-[#5C6E65] p-8 text-center">Belum ada data pada kategori ini.</div>`;
         return;
       }
-      box.innerHTML = list.map(b => {
-        const pay = b.payment || 'Belum bayar';
+
+      const desktopRows = list.map((b, idx) => {
+        const id = escapeHTML(b.id);
+        const [avBg, avFg] = AVATAR_PALETTE[idx % AVATAR_PALETTE.length];
+        const ts = escapeHTML(String(b.timeStart || '').replace(':', '.'));
+        const te = escapeHTML(String(b.timeEnd || '').replace(':', '.'));
+        const addonNote = cleanNote(b.addons);
         return `
-        <button type="button" onclick="openBookingDetail('${escapeHTML(b.id)}')" class="w-full text-left bg-white/85 hover:bg-white transition rounded-2xl px-4 py-3 border border-[#132A23]/10 flex items-center justify-between gap-3">
-          <div class="min-w-0">
-            <div class="flex items-center gap-2 flex-wrap">
-              <span class="font-extrabold text-sm text-[#132A23] truncate">${escapeHTML(b.clientName)}</span>
-              <span class="text-[10px] font-bold bg-[#E5ECE7] text-[#132A23] px-2 py-0.5 rounded-md">${escapeHTML(b.id)}</span>
-            </div>
-            <div class="text-[11px] text-[#4C6158] mt-0.5 truncate">📅 ${escapeHTML(b.sessionDate)} • ${escapeHTML(b.timeStart)}–${escapeHTML(b.timeEnd)} • 📦 ${escapeHTML(b.packageName)}</div>
-          </div>
-          <div class="flex items-center gap-1.5 shrink-0">
-            <span class="hidden sm:inline text-[10px] font-bold px-2 py-0.5 rounded-md ${PAY_BADGE[pay] || 'bg-gray-100 text-gray-700'}">${escapeHTML(pay)}</span>
-            <span class="text-[10px] font-bold px-2 py-0.5 rounded-md ${STATUS_BADGE[b.status] || 'bg-gray-100 text-gray-700'}">${escapeHTML(b.status || 'Menunggu DP')}</span>
-            <span class="text-[#5C7C68] text-lg leading-none">›</span>
-          </div>
-        </button>`;
+          <tr onclick="openBookingDetail('${id}')">
+            <td>
+              <div class="flex items-center gap-2.5 min-w-0">
+                <span class="w-9 h-9 rounded-full flex items-center justify-center text-xs font-extrabold shrink-0" style="background:${avBg};color:${avFg};">${escapeHTML(initialsOf(b.clientName))}</span>
+                <div class="min-w-0">
+                  <div class="font-extrabold text-[#132A23] text-[13px] truncate max-w-[200px]">${escapeHTML(b.clientName)}</div>
+                  <div class="text-[10.5px] text-[#8A9A92] font-mono">${id}</div>
+                </div>
+              </div>
+            </td>
+            <td class="whitespace-nowrap">
+              <div class="font-bold text-[#132A23]">${escapeHTML(formatShortDate(b.sessionDate))}</div>
+              <div class="text-[11px] text-[#5C6E65] mt-0.5">${ts} — ${te}</div>
+            </td>
+            <td>
+              <div class="font-semibold text-[#1E332A] max-w-[200px] truncate">${escapeHTML(b.packageName)}</div>
+              <div class="text-[10.5px] text-[#8A9A92] max-w-[200px] truncate">${addonNote ? '+ ' + escapeHTML(addonNote) : escapeHTML(b.sessionType || 'Tanpa add-on')}</div>
+            </td>
+            <td class="font-extrabold text-[#132A23] whitespace-nowrap tabular-nums">${formatRp(b.totalPrice)}</td>
+            <td onclick="event.stopPropagation()">${inlineSelectHTML('pay', b)}</td>
+            <td onclick="event.stopPropagation()">${inlineSelectHTML('status', b)}</td>
+            <td class="text-right whitespace-nowrap">
+              <button type="button" onclick="event.stopPropagation(); openBookingDetail('${id}')" class="bg-white hover:bg-[#F4F7F5] border border-[#D7E2DC] text-[#132A23] text-[11px] font-bold px-3 py-1.5 rounded-lg transition whitespace-nowrap">Detail ›</button>
+            </td>
+          </tr>`;
       }).join('');
+
+      const mobileCards = list.map((b, idx) => {
+        const id = escapeHTML(b.id);
+        const [avBg, avFg] = AVATAR_PALETTE[idx % AVATAR_PALETTE.length];
+        const ts = escapeHTML(String(b.timeStart || '').replace(':', '.'));
+        const te = escapeHTML(String(b.timeEnd || '').replace(':', '.'));
+        return `
+          <div onclick="openBookingDetail('${id}')" class="bg-white rounded-2xl p-3.5 border border-[#E5ECE8] shadow-sm space-y-2.5 cursor-pointer">
+            <div class="flex items-start justify-between gap-2">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <span class="w-9 h-9 rounded-full flex items-center justify-center text-xs font-extrabold shrink-0" style="background:${avBg};color:${avFg};">${escapeHTML(initialsOf(b.clientName))}</span>
+                <div class="min-w-0">
+                  <div class="font-extrabold text-sm text-[#132A23] truncate">${escapeHTML(b.clientName)}</div>
+                  <div class="text-[10.5px] text-[#8A9A92] font-mono">${id}</div>
+                </div>
+              </div>
+              <span class="font-extrabold text-xs text-[#132A23] whitespace-nowrap tabular-nums">${formatRp(b.totalPrice)}</span>
+            </div>
+            <div class="text-xs text-[#4A5D54] space-y-0.5">
+              <div>📅 <strong>${escapeHTML(formatShortDate(b.sessionDate))}</strong> • ${ts} – ${te}</div>
+              <div class="text-[#5C6E65] truncate">📦 ${escapeHTML(b.packageName)}</div>
+            </div>
+            <div class="pt-2 border-t border-[#F0F4F2] flex items-center justify-between gap-2 flex-wrap" onclick="event.stopPropagation()">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                ${inlineSelectHTML('pay', b)}
+                ${inlineSelectHTML('status', b)}
+              </div>
+              <button type="button" onclick="openBookingDetail('${id}')" class="text-xs font-bold text-[#132A23] px-2 py-1">Detail ›</button>
+            </div>
+          </div>`;
+      }).join('');
+
+      box.innerHTML = `
+        <div class="ba-desktop-table ba-table-wrap">
+          <table class="ba-table">
+            <thead>
+              <tr>
+                <th>Klien</th>
+                <th>Jadwal &amp; Jam Sesi</th>
+                <th>Paket</th>
+                <th>Total</th>
+                <th>Pembayaran</th>
+                <th>Status</th>
+                <th style="text-align:right;">Aksi</th>
+              </tr>
+            </thead>
+            <tbody>${desktopRows}</tbody>
+          </table>
+        </div>
+        <div class="ba-mobile-cards">${mobileCards}</div>`;
     }
 
     /* ---------- Popup detail booking ---------- */
@@ -2598,8 +3001,8 @@
     }
 
     function changeBookingStatus(id, status) {
-      if (status === 'Dibatalkan' && !confirm('Batalkan booking ini? Tanggalnya akan terbuka lagi untuk klien lain.')) { renderAdminBookings(); return; }
-      patchBooking(id, { status });
+      if (status === 'Dibatalkan' && !confirm('Batalkan booking ini? Tanggalnya akan terbuka lagi untuk klien lain.')) { renderAdminBookings(); return Promise.resolve(false); }
+      return patchBooking(id, { status });
     }
 
     function changeBookingPayment(id, payment) {
@@ -2607,7 +3010,7 @@
       const patch = { payment };
       // DP/Lunas diterima otomatis mengunci jadwal.
       if (b && b.status === 'Menunggu DP' && payment !== 'Belum bayar') patch.status = 'Terjadwal';
-      patchBooking(id, patch);
+      return patchBooking(id, patch);
     }
 
     function safeHttps(u) { return typeof u === 'string' && /^https:\/\//.test(u); }
@@ -2730,6 +3133,12 @@
       txt.className = `text-xs font-bold ${adminDirty ? 'text-amber-800' : 'text-emerald-800'}`;
       btn.disabled = !adminDirty;
       btn.className = `text-xs font-bold px-5 py-2.5 rounded-xl whitespace-nowrap ${adminDirty ? 'bg-[#132A23] text-white' : 'bg-[#132A23]/30 text-white cursor-not-allowed'}`;
+      const topPill = document.getElementById('baTopSavePill');
+      if (topPill) {
+        topPill.textContent = adminDirty ? '● Belum disimpan' : '✓ Semua tersimpan';
+        topPill.className = `hidden sm:inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold border ${adminDirty ? 'bg-amber-50 text-amber-800 border-amber-200' : 'bg-[#EAF6EF] text-[#166534] border-[#C6E8D5]'}`;
+      }
+      updateAdminSidebarBadges();
     }
 
     async function saveAllChanges() {
