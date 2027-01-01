@@ -326,8 +326,30 @@
           <div>
             <label class="block text-xs font-bold text-[#132A23] mb-1.5">Nomor WhatsApp Aktif <span class="text-red-500">*</span></label>
             <div class="flex">
-              <span class="inline-flex items-center px-3 rounded-l-xl border border-r-0 border-[#132A23]/15 bg-[#E5ECE7]/70 text-xs font-bold text-[#132A23]">+62</span>
-              <input type="tel" id="clientWa" maxlength="15" oninput="this.value=this.value.replace(/[^0-9]/g,'')" placeholder="81234567890" class="glass-input w-full rounded-r-xl px-3.5 py-2.5 text-sm" />
+              <select id="clientWaCode" aria-label="Kode negara WhatsApp" onchange="onWaCountryChange()" class="shrink-0 max-w-[126px] rounded-l-xl border border-r-0 border-[#132A23]/15 bg-[#E5ECE7]/80 hover:bg-[#DCE7E0] px-2.5 py-2.5 text-xs font-bold text-[#132A23] cursor-pointer outline-none focus:border-[#1F4035]">
+                <option value="62" data-ph="81234567890" selected>🇮🇩 +62 (ID)</option>
+                <option value="60" data-ph="123456789">🇲🇾 +60 (MY)</option>
+                <option value="65" data-ph="81234567">🇸🇬 +65 (SG)</option>
+                <option value="673" data-ph="7123456">🇧🇳 +673 (BN)</option>
+                <option value="61" data-ph="412345678">🇦🇺 +61 (AU)</option>
+                <option value="81" data-ph="9012345678">🇯🇵 +81 (JP)</option>
+                <option value="82" data-ph="1012345678">🇰🇷 +82 (KR)</option>
+                <option value="66" data-ph="812345678">🇹🇭 +66 (TH)</option>
+                <option value="63" data-ph="9171234567">🇵🇭 +63 (PH)</option>
+                <option value="84" data-ph="912345678">🇻🇳 +84 (VN)</option>
+                <option value="852" data-ph="91234567">🇭🇰 +852 (HK)</option>
+                <option value="886" data-ph="912345678">🇹🇼 +886 (TW)</option>
+                <option value="31" data-ph="612345678">🇳🇱 +31 (NL)</option>
+                <option value="44" data-ph="7700900123">🇬🇧 +44 (UK)</option>
+                <option value="49" data-ph="15123456789">🇩🇪 +49 (DE)</option>
+                <option value="33" data-ph="612345678">🇫🇷 +33 (FR)</option>
+                <option value="1" data-ph="4155551234">🇺🇸 +1 (US/CA)</option>
+                <option value="971" data-ph="501234567">🇦🇪 +971 (AE)</option>
+                <option value="966" data-ph="501234567">🇸🇦 +966 (SA)</option>
+                <option value="64" data-ph="211234567">🇳🇿 +64 (NZ)</option>
+                <option value="other" data-ph="60123456789">🌍 Lainnya (+)</option>
+              </select>
+              <input type="tel" id="clientWa" maxlength="16" oninput="this.value=this.value.replace(/[^0-9]/g,'')" placeholder="81234567890" class="glass-input w-full min-w-0 rounded-r-xl px-3.5 py-2.5 text-sm" />
             </div>
           </div>
         </div>
@@ -1119,10 +1141,32 @@
       return json;
     }
 
+    function onWaCountryChange() {
+      const sel = document.getElementById('clientWaCode');
+      const inp = document.getElementById('clientWa');
+      if (!sel || !inp) return;
+      const opt = sel.options[sel.selectedIndex];
+      inp.placeholder = opt?.dataset?.ph || '81234567890';
+    }
+
     function normalizeWaInput(v) {
+      const code = document.getElementById('clientWaCode')?.value || '62';
       let d = String(v || '').replace(/[^0-9]/g, '');
-      if (d.startsWith('62')) d = d.slice(2);
-      return d.replace(/^0+/, '');
+      if (!d) return '';
+      if (code === 'other') return d.replace(/^0+/, '');
+      if (d.startsWith(code)) d = d.slice(code.length);
+      d = d.replace(/^0+/, '');
+      return d ? `${code}${d}` : '';
+    }
+
+    function isValidClientWa(fullDigits) {
+      const code = document.getElementById('clientWaCode')?.value || '62';
+      if (!fullDigits) return false;
+      if (code === '62') {
+        const local = fullDigits.startsWith('62') ? fullDigits.slice(2) : fullDigits;
+        return local.length >= 8 && local.length <= 13;
+      }
+      return fullDigits.length >= 8 && fullDigits.length <= 15;
     }
 
     let currentStep = 1;
@@ -1599,8 +1643,9 @@
         const name = document.getElementById('clientName').value.trim();
         const wa = document.getElementById('clientWa').value.trim();
         const loc = document.getElementById('clientLocation').value.trim();
-        if (!name || normalizeWaInput(wa).length < 8 || !loc || !selectedDateStr) {
-          return 'Mohon lengkapi Nama, Nomor WhatsApp, Alamat Lokasi, dan pilih Tanggal Sesi pada kalender.';
+        const waFull = normalizeWaInput(wa);
+        if (!name || !isValidClientWa(waFull) || !loc || !selectedDateStr) {
+          return 'Mohon lengkapi Nama, Nomor WhatsApp yang valid, Alamat Lokasi, dan pilih Tanggal Sesi pada kalender.';
         }
         if ((name.match(/\p{L}/gu) || []).length < 2) return 'Nama minimal 2 huruf.';
         const emailVal = document.getElementById('clientEmail').value.trim();
@@ -1734,7 +1779,7 @@
 
       document.getElementById('summaryContent').innerHTML = `
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pb-3 border-b border-[#132A23]/10">
-          <div><span class="text-xs text-[#5C7C68] block">Pemesan</span><strong>${name}</strong> (+62${wa})</div>
+          <div><span class="text-xs text-[#5C7C68] block">Pemesan</span><strong>${name}</strong> (+${wa})</div>
           <div><span class="text-xs text-[#5C7C68] block">Tipe &amp; Jadwal Sesi</span><strong>${type}</strong> • ${selectedDateStr} (${tStart} - ${tEnd})</div>
           <div class="sm:col-span-2"><span class="text-xs text-[#5C7C68] block">Lokasi Pemotretan</span>${loc}</div>
           <div class="sm:col-span-2"><span class="text-xs text-[#5C7C68] block">Detail Anak</span>${childrenText}</div>
@@ -1835,7 +1880,7 @@
         formToken: FORM_TOKEN,
         cfToken,
         clientName: document.getElementById('clientName').value.trim(),
-        whatsapp: normalizeWaInput(document.getElementById('clientWa').value),
+        whatsapp: '+' + normalizeWaInput(document.getElementById('clientWa').value),
         instagram: document.getElementById('clientIg').value.trim(),
         email: document.getElementById('clientEmail').value.trim(),
         sessionType: document.getElementById('sessionTypeSelect').value,
@@ -2893,7 +2938,7 @@
           <div class="text-[11px] font-extrabold text-[#132A23] uppercase tracking-wide">Kontak</div>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
             ${inp('ed_name', 'Nama', b.clientName)}
-            ${inp('ed_wa', 'WhatsApp (mis. 0812… atau 62812…)', b.whatsapp, 'inputmode="tel"')}
+            ${inp('ed_wa', 'WhatsApp (mis. 0812… atau +6012…)', b.whatsapp, 'inputmode="tel"')}
             ${inp('ed_ig', 'Instagram', b.instagram)}
             ${inp('ed_email', 'Email', b.email, 'type="email"')}
           </div>
