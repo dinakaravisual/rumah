@@ -141,6 +141,7 @@
     }
     .slide-img {
       position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;
+      object-position: center 22%;
       opacity: 0; transform: scale(1.03);
       transition: opacity 1.1s ease-in-out, transform 6.5s ease-out;
     }
@@ -549,9 +550,18 @@
       .cta-subrow { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.65rem; width: 100%; }
       .cta-subrow .btn-secondary,
       .cta-subrow .btn-instagram { width: 100%; min-width: 0; padding: 0.78rem 0.65rem; font-size: 0.85rem; white-space: nowrap; }
-      .hero-right { min-height: 340px; }
+      .hero-right { min-height: 320px; aspect-ratio: 4 / 3; }
       .testimonials-section { padding: 1.5rem 1.25rem 3.5rem; }
       .site-footer { padding: 1.75rem 1.25rem; }
+    }
+    /* iPad Portrait & Tablet (640px – 960px): proporsi hero & tombol lebih lega, foto tidak terpotong */
+    @media (min-width: 640px) and (max-width: 960px) {
+      .hero-left { padding: 2rem 2.25rem 2.25rem; }
+      .hero-title { font-size: clamp(2.35rem, 5.2vw, 3rem); }
+      .hero-subtitle { font-size: 1rem; max-width: 600px; }
+      .cta-group { max-width: 520px; }
+      .hero-right { min-height: 460px; max-height: 580px; aspect-ratio: 4 / 3; }
+      .testimonials-section { padding: 2rem 2.25rem 4rem; }
     }
     @media (max-width: 375px) {
       .cta-subrow .btn-secondary,
@@ -1323,6 +1333,7 @@
         card.setAttribute('aria-expanded', String(expand));
         return;
       }
+      const baseH = window.innerWidth >= 640 ? 280 : 235;
       const startH = card.getBoundingClientRect().height;
       card.style.transition = 'none';
       card.style.maxHeight = 'none';
@@ -1331,8 +1342,8 @@
       card.classList.toggle('is-expanded', expand);
       card.setAttribute('aria-expanded', String(expand));
 
-      card.style.height = expand ? 'auto' : '235px';
-      const targetH = expand ? Math.max(235, card.scrollHeight) : 235;
+      card.style.height = expand ? 'auto' : baseH + 'px';
+      const targetH = expand ? Math.max(baseH, card.scrollHeight) : baseH;
 
       card.style.height = startH + 'px';
       void card.offsetHeight;
@@ -1364,11 +1375,12 @@
       const currentScrollY = window.scrollY || window.pageYOffset || 0;
 
       // Hitung penyusutan kartu terbuka yang posisinya di atas kartu yang baru diklik agar fokus scroll presisi
+      const baseH = window.innerWidth >= 640 ? 280 : 235;
       let aboveCollapseDelta = 0;
       cards.forEach(c => {
         if (c !== el && c.classList.contains('is-expanded')) {
           const r = c.getBoundingClientRect();
-          if (r.top < clickedRect.top) aboveCollapseDelta += Math.max(0, r.height - 235);
+          if (r.top < clickedRect.top) aboveCollapseDelta += Math.max(0, r.height - baseH);
           animateMobileCardHeight(c, false);
         }
       });

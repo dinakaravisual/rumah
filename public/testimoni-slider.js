@@ -315,12 +315,52 @@
     }
   });
 
-  /* Klik & keyboard untuk expand/collapse kartu di HP */
+  /* Klik kartu: di HP/iPad Portrait expand vertikal; di iPad Landscape / desktop layar sentuh toggle 1 kartu aktif */
+  var finePointer = window.matchMedia('(hover: hover) and (pointer: fine)');
+
   row.addEventListener('click', function (e) {
-    if (desktop.matches) return;
     var card = e.target.closest('.testi-card');
-    if (card && typeof window.toggleMobileCard === 'function') {
-      window.toggleMobileCard(card);
+    if (!card) return;
+    if (!desktop.matches) {
+      if (typeof window.toggleMobileCard === 'function') {
+        window.toggleMobileCard(card);
+      }
+      return;
+    }
+    // Di iPad Landscape / layar sentuh lebar: ketuk buka 1 kartu saja, ketuk lagi untuk menutup
+    if (!finePointer.matches) {
+      var wasOpen = card.classList.contains('is-expanded');
+      row.querySelectorAll('.testi-card.is-expanded').forEach(function (c) {
+        c.classList.remove('is-expanded');
+        c.setAttribute('aria-expanded', 'false');
+      });
+      if (!wasOpen) {
+        card.classList.add('is-expanded');
+        card.setAttribute('aria-expanded', 'true');
+        hovering = true;
+        syncCardScrollState(card);
+        ensureHoveredCardVisible(card);
+      } else {
+        hovering = false;
+        lastTs = 0;
+      }
+    }
+  });
+
+  // Di iPad Landscape: ketuk area luar kartu akan menutup kartu yang sedang terbuka
+  document.addEventListener('click', function (e) {
+    if (!desktop.matches || finePointer.matches) return;
+    if (!e.target.closest('.testi-card')) {
+      var hadOpen = false;
+      row.querySelectorAll('.testi-card.is-expanded').forEach(function (c) {
+        c.classList.remove('is-expanded');
+        c.setAttribute('aria-expanded', 'false');
+        hadOpen = true;
+      });
+      if (hadOpen) {
+        hovering = false;
+        lastTs = 0;
+      }
     }
   });
 
