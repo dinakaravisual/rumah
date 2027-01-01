@@ -1022,7 +1022,7 @@
       if (typeof c.logoDataUrl === 'string') out.logoDataUrl = /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(c.logoDataUrl) && c.logoDataUrl.length <= 150000 ? c.logoDataUrl : '';
       if (c.slideInterval !== undefined) out.slideInterval = Math.min(15, Math.max(2, Number(c.slideInterval) || 5));
       if (Array.isArray(c.highlights)) out.highlights = c.highlights.slice(0, 8).filter(h => h && typeof h === 'object').map(h => ({ icon: ICON_LIBRARY[h.icon] ? h.icon : 'home', text: clip(h.text, 80) }));
-      if (Array.isArray(c.testimonials)) out.testimonials = c.testimonials.slice(0, 12).filter(t => t && typeof t === 'object').map(t => ({
+      if (Array.isArray(c.testimonials)) out.testimonials = c.testimonials.filter(t => t && typeof t === 'object').map(t => ({
         family: clip(t.family, 80), session: clip(t.session, 100), quote: clip(t.quote, 3000), photo: safeImg(t.photo, '')
       }));
       if (Array.isArray(c.slideshowUrls)) out.slideshowUrls = c.slideshowUrls.slice(0, 12).map(u => safeImg(u, '')).filter(Boolean);
@@ -1823,7 +1823,6 @@
     }
 
     function addTestimonialItem() {
-      if (state.testimonials.length >= 12) return showToast('Maksimal 12 testimoni.');
       collectTestimonials();
       const item = {
         family: 'Keluarga Baru',
