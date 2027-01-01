@@ -93,6 +93,21 @@
     #calendarGrid .cal-day-selected.cal-day-partial .cal-num { background: #D97706; }
     #calendarGrid .cal-day-selected.cal-day-booked .cal-num { background: #C9453F; color: #fff; }
     .jam-terisi { padding: 0.3rem 0.7rem; border-radius: 9999px; background: #FDECEA; color: #9B2C25; font-size: 0.75rem; font-weight: 700; }
+    .prefill-banner {
+      background: #E6F4EC;
+      border: 1.5px solid rgba(47, 158, 107, 0.65);
+      border-radius: 16px;
+      padding: 13px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      box-shadow: 0 8px 20px -12px rgba(20, 40, 30, 0.22);
+      animation: prefillSlideIn 0.35s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    .prefill-banner.hidden { display: none; }
+    @keyframes prefillSlideIn { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
 </style>
 </head>
 <body class="min-h-screen antialiased selection:bg-[#132A23] selection:text-white">
@@ -155,6 +170,21 @@
         <div class="border-b border-[#132A23]/10 pb-3">
           <h2 class="text-lg sm:text-xl font-bold text-[#132A23]">Informasi Keluarga &amp; Jadwal Sesi</h2>
           <p class="text-xs text-[#4C6158] mt-0.5">Lengkapi data keluarga dan pilih tanggal kunjungan sesi foto.</p>
+        </div>
+
+        <!-- Ringkasan Jadwal Terpilih (otomatis dari Step 1 Kalender atau saat memilih tanggal) -->
+        <div id="selectedScheduleBanner" class="prefill-banner hidden" role="status" aria-live="polite">
+          <div class="min-w-0 flex-1">
+            <div class="flex items-center gap-2 text-sm font-extrabold text-[#14281E]">
+              <span class="inline-flex items-center justify-center w-5 h-5 rounded-full bg-[#2F9E6B] text-white text-[11px] shrink-0" aria-hidden="true">✓</span>
+              <span id="bannerScheduleDate">Jadwal Terpilih</span>
+            </div>
+            <p id="bannerScheduleMeta" class="text-xs font-semibold text-[#26593F] mt-1 pl-7"></p>
+          </div>
+          <div class="flex items-center gap-2.5 pl-7 sm:pl-0 shrink-0">
+            <span id="bannerScheduleBadge" class="inline-flex items-center px-3 py-1 rounded-full bg-[#1C3528] text-white text-[11px] font-bold whitespace-nowrap">Terisi Otomatis</span>
+            <button type="button" onclick="scrollToBookingCalendar()" class="text-xs font-bold text-[#1C3528] underline underline-offset-2 hover:text-[#2F9E6B] transition cursor-pointer">Ubah</button>
+          </div>
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -1074,10 +1104,46 @@
 
     function changeMonth(delta) { calDate.setMonth(calDate.getMonth() + delta); renderCalendar(); }
 
+    let prefilledFromStep1 = false;
+    const BANNER_HARI = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+    const BANNER_BULAN = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+
+    function scrollToBookingCalendar() {
+      const cal = document.getElementById('calendarGrid');
+      if (cal) cal.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+
+    function renderSelectedScheduleBanner() {
+      const banner = document.getElementById('selectedScheduleBanner');
+      if (!banner) return;
+      if (!selectedDateStr || !/^\d{4}-\d{2}-\d{2}$/.test(selectedDateStr)) {
+        banner.classList.add('hidden');
+        return;
+      }
+      const [y, m, d] = selectedDateStr.split('-').map(Number);
+      const dt = new Date(y, m - 1, d);
+      const hari = BANNER_HARI[dt.getDay()] || '';
+      const bulan = BANNER_BULAN[m - 1] || '';
+      const ts = (document.getElementById('timeStart')?.value || '').replace(':', '.');
+      const te = (document.getElementById('timeEnd')?.value || '').replace(':', '.');
+      const durText = sessionMin ? `Durasi Sesi ${labelDurasi(sessionMin + tambahanMenit())}` : '';
+      const parts = [];
+      if (ts && te) parts.push(`Pukul ${ts} – ${te} WIB`);
+      if (durText) parts.push(durText);
+      const suffix = prefilledFromStep1 ? ' (otomatis dari Step 1)' : '';
+
+      document.getElementById('bannerScheduleDate').textContent = `Jadwal Terpilih: ${hari}, ${d} ${bulan} ${y}`;
+      document.getElementById('bannerScheduleMeta').textContent = (parts.join(' • ') || 'Silakan sesuaikan jam sesi di bawah') + suffix;
+      const badge = document.getElementById('bannerScheduleBadge');
+      if (badge) badge.textContent = prefilledFromStep1 ? 'Terisi Otomatis' : 'Jadwal Dipilih';
+      banner.classList.remove('hidden');
+    }
+
     function pickDate(iso) {
       selectedDateStr = iso;
       const [y, m, d] = iso.split('-');
       document.getElementById('selectedDateDisplay').textContent = `${d}/${m}/${y}`;
+      renderSelectedScheduleBanner();
       renderCalendar();
       renderBusyInfo();
       renderPackagesAndAddons();
@@ -1132,6 +1198,7 @@
         const t = menitSelesai();
         setJam('timeEnd', t < 1440 ? `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}` : '');
       }
+      renderSelectedScheduleBanner();
       renderBusyInfo();
     }
     function setSession(menit) {
@@ -1633,6 +1700,9 @@
         sec.querySelectorAll('select').forEach(el => { el.selectedIndex = 0; });
       });
       try { renderChildrenInputs(); } catch (e) {}
+      prefilledFromStep1 = false;
+      selectedDateStr = '';
+      renderSelectedScheduleBanner();
     }
 
     // "Buat Pemesanan Baru": muat ulang halaman dari awal agar semua isian, pilihan paket/add-on/tanggal,
@@ -3150,6 +3220,7 @@
         setJam('timeStart', mulai);
         setJam('timeEnd', selesai);
       }
+      prefilledFromStep1 = true;
       syncSession();
       calDate = new Date(y, m - 1, 1);
       pickDate(tanggal);
@@ -3158,7 +3229,7 @@
     window.addEventListener('DOMContentLoaded', async () => {
       isiPilihanJam();
       await loadPublicData();
-      ['timeStart', 'timeEnd'].forEach(id => document.getElementById(id).addEventListener('input', renderBusyInfo));
+      ['timeStart', 'timeEnd'].forEach(id => document.getElementById(id).addEventListener('input', () => { renderBusyInfo(); renderSelectedScheduleBanner(); }));
       document.getElementById('timeStart').addEventListener('input', () => { sessionNotice(''); syncSession(); });
       updateStepPills();
       const touch = (flag) => () => { if (flag === 'b') brandingTouched = true; else rulesTouched = true; markDirty(); };
