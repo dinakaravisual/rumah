@@ -4,6 +4,11 @@
   "buildCommand": null,
   "installCommand": null,
   "outputDirectory": "public",
+  "functions": {
+    "api/galeri-og.js": {
+      "includeFiles": "public/galeri/gallery.html"
+    }
+  },
   "rewrites": [
     {
       "source": "/booking",
@@ -18,8 +23,34 @@
       "destination": "/galeri/admin.html"
     },
     {
+      "source": "/galeri/og/:brand/:id/cover.jpg",
+      "destination": "/api/galeri-og?img=1&brand=:brand&id=:id"
+    },
+    {
+      "source": "/galeri/g/:brand/:id",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*(WhatsApp|whatsapp|facebookexternalhit|Facebot|meta-external|Twitterbot|TelegramBot|Discordbot|Slackbot|LinkedInBot|Applebot|Pinterestbot|vkShare|W3C_Validator|SkypeUriPreview|Viber|Snapchat).*"
+        }
+      ],
+      "destination": "/api/galeri-og?brand=:brand&id=:id"
+    },
+    {
       "source": "/galeri/g/:brand/:id",
       "destination": "/galeri/gallery.html"
+    },
+    {
+      "source": "/galeri/g/:id",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*(WhatsApp|whatsapp|facebookexternalhit|Facebot|meta-external|Twitterbot|TelegramBot|Discordbot|Slackbot|LinkedInBot|Applebot|Pinterestbot|vkShare|W3C_Validator|SkypeUriPreview|Viber|Snapchat).*"
+        }
+      ],
+      "destination": "/api/galeri-og?id=:id"
     },
     {
       "source": "/galeri/g/:id",
@@ -147,6 +178,15 @@
     },
     {
       "source": "/galeri/g/(.*)",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        }
+      ]
+    },
+    {
+      "source": "/galeri/og/(.*)",
       "headers": [
         {
           "key": "X-Robots-Tag",
