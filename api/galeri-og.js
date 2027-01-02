@@ -1,24 +1,35 @@
 import crypto from 'crypto';
 
 const BRANDS = {
-  dinakara: {
-    name: 'DINAKARA VISUAL',
-    vendor: 'Dinakara Visual',
-    api: 'https://script.google.com/macros/s/AKfycbzVp4OTX6NxiAz-VZIbaLvcR0USEyJLuzUBskdyEPX3xd2Q5yS-96LfckkbLpcbDBk/exec',
-    hosts: ['galeri.bydinakara.com', 'dinakara-gallery.vercel.app'],
-    domain: 'galeri.bydinakara.com',
-  },
   berkunjungkerumah: {
     name: 'BERKUNJUNG KE RUMAH',
     vendor: 'Berkunjung ke Rumah',
+    backend: 'berkunjungkerumah',
     api: 'https://script.google.com/macros/s/AKfycbx3xGvslutU62V7kkbGu1cTkfYandtFBi328IxYpe22SIN80ScTV4DjU7VZlKykyfd-8Q/exec',
     hosts: ['rumah.bydinakara.com', 'berkunjungkerumah.vercel.app'],
     domain: 'berkunjungkerumah.vercel.app',
     linkBase: 'https://rumah.bydinakara.com/galeri/g',
   },
+  dinakara: {
+    name: 'DINAKARA VISUAL',
+    vendor: 'Dinakara Visual',
+    backend: 'dinakara',
+    api: 'https://script.google.com/macros/s/AKfycbzVp4OTX6NxiAz-VZIbaLvcR0USEyJLuzUBskdyEPX3xd2Q5yS-96LfckkbLpcbDBk/exec',
+    hosts: ['galeri.bydinakara.com', 'dinakara-gallery.vercel.app'],
+    domain: 'galeri.bydinakara.com',
+  },
+  bersamadinakara: {
+    name: 'BERSAMA DINAKARA',
+    vendor: 'Bersama Dinakara',
+    backend: 'dinakara',
+    api: 'https://script.google.com/macros/s/AKfycbzVp4OTX6NxiAz-VZIbaLvcR0USEyJLuzUBskdyEPX3xd2Q5yS-96LfckkbLpcbDBk/exec',
+    hosts: [],
+    domain: 'galeri.bydinakara.com',
+  },
 };
 
 const BRAND_KEYS = Object.keys(BRANDS);
+const BACKEND_KEYS = ['berkunjungkerumah', 'dinakara'];
 const DEFAULT_BRAND = 'berkunjungkerumah';
 const DEFAULT_ORIGIN = 'https://rumah.bydinakara.com';
 const OG_IMAGE_PREFIX = '/galeri/og';
@@ -65,10 +76,14 @@ function hostBrand(host) {
   return '';
 }
 
+function backendOf(k) {
+  return (BRANDS[k] && BRANDS[k].backend) || k;
+}
+
 function brandOrder(explicitBrand, host) {
-  if (explicitBrand && BRANDS[explicitBrand]) return [explicitBrand];
-  const hb = hostBrand(host) || DEFAULT_BRAND;
-  return [hb, ...BRAND_KEYS.filter((k) => k !== hb)];
+  if (explicitBrand && BRANDS[explicitBrand]) return [backendOf(explicitBrand)];
+  const hb = backendOf(hostBrand(host) || DEFAULT_BRAND);
+  return [hb, ...BACKEND_KEYS.filter((k) => k !== hb)];
 }
 
 function canonicalLink(brandKey, projectId) {
@@ -120,7 +135,7 @@ function buildDesc(eventDate, brand) {
 }
 
 function okGoogleImageUrl(u) {
-  const s = String(u == null ? '' : u).trim();
+  const s = String(u == null ? '' : u).trim().split('#')[0];
   if (!/^https:\/\//i.test(s)) return '';
   try {
     const parsed = new URL(s);
@@ -372,7 +387,9 @@ export default async function handler(req, res) {
   if (projectId) {
     const found = await lookupProject(projectId, order);
     if (found) {
-      const b = BRANDS[found.key];
+      const pBrand = found.data.project && found.data.project.brand ? String(found.data.project.brand).trim() : '';
+      const resolvedKey = (pBrand && BRANDS[pBrand]) ? pBrand : (explicitBrand || found.key);
+      const b = BRANDS[resolvedKey] || BRANDS[found.key];
       const coverUrl = pickCoverUrl(found.data);
       let imageUrl = '';
       let isCropped = false;
