@@ -46,7 +46,7 @@
   var BULAN = ['januari','februari','maret','april','mei','juni','juli','agustus','september','oktober','november','desember'];
   window.fmtEvent = function (v) {
     if (!v) return '';
-    var s = String(v);
+    var s = String(v).trim();
     if (/^\d{4}-\d{2}-\d{2}T/.test(s)) {
       var d = new Date(s);
       if (!isNaN(d)) return d.toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Jakarta' });
@@ -55,11 +55,13 @@
   };
   window.fmtDateInput = function (iso) {           // "2026-10-02" -> "2 Oktober 2026"
     if (!iso) return '';
-    return new Date(iso + 'T00:00:00').toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
+    var m = String(iso).trim().match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (!m) return '';
+    return new Date(Date.UTC(+m[1], +m[2] - 1, +m[3])).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
   };
   window.eventToInput = function (v) {              // nilai tersimpan -> "yyyy-mm-dd" untuk <input type=date>, '' bila tak terbaca
     if (!v) return '';
-    var s = String(v), m;
+    var s = String(v).trim(), m;
     if (/^\d{4}-\d{2}-\d{2}T/.test(s)) {
       var d = new Date(s);
       if (isNaN(d)) return '';

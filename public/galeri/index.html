@@ -3,7 +3,11 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Galeri Klien</title>
+<title>Galeri Klien — Berkunjung ke Rumah</title>
+<meta name="description" content="Masukkan kode galeri untuk melihat dan mengunduh foto momen Anda.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Galeri Klien — Berkunjung ke Rumah">
+<meta property="og:description" content="Masukkan kode galeri untuk melihat dan mengunduh foto momen Anda.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400&family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
@@ -42,7 +46,7 @@ footer a:hover{color:#111}
 var hb=Brands.hostBrand();
 (function(){var a=document.querySelector('footer a');if(a&&CONFIG.ADMIN_URL)a.href=CONFIG.ADMIN_URL})();
 document.getElementById('studio').innerHTML=escapeHTML(hb?Brands.get(hb).name:'GALERI KLIEN');
-if(hb)document.title='Galeri Klien — '+Brands.get(hb).name;
+if(hb)document.title='Galeri Klien — '+(Brands.get(hb).vendor||Brands.get(hb).name);
 document.getElementById('f').addEventListener('submit',function(e){
   e.preventDefault();
   var v=document.getElementById('code').value.trim();

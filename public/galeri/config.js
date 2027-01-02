@@ -17,6 +17,7 @@ const CONFIG = {
   BRANDS: {
     dinakara: {
       name: "DINAKARA VISUAL",
+      vendor: "Dinakara Visual",
       short: "Dinakara",
       color: "#d9a441",   // warna penanda brand di dashboard (emas)
       wa: "6287787577211",
@@ -26,6 +27,7 @@ const CONFIG = {
     },
     berkunjungkerumah: {
       name: "BERKUNJUNG KE RUMAH",
+      vendor: "Berkunjung ke Rumah",
       short: "Berkunjung ke Rumah",
       color: "#2fb59d",   // warna penanda brand di dashboard (hijau tosca)
       wa: "6289673859670",

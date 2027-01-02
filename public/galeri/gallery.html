@@ -196,8 +196,8 @@ main{padding:6px}
 <script src="/galeri/config.js"></script>
 <script src="/galeri/brand.js"></script>
 <script>
-function escapeHTML(str){return String(str==null?'':str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');}
-function fmtEvent(v){if(!v)return '';var s=String(v);if(/^\d{4}-\d{2}-\d{2}T/.test(s)){var d=new Date(s);if(!isNaN(d))return d.toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric',timeZone:'Asia/Jakarta'})}return s}
+function truthy(v){return v===true||String(v==null?'':v).trim().toLowerCase()==='true'}
+function safeDec(s){try{return decodeURIComponent(s)}catch(e){return s}}
 function fancyName(n){return escapeHTML(n).replace(/&amp;/g,'<span class="amp">&amp;</span>');}
 var $=function(id){return document.getElementById(id)};
 var DL='<svg class="i" viewBox="0 0 24 24" style="width:16px;height:16px"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg>';
@@ -205,13 +205,13 @@ var DL='<svg class="i" viewBox="0 0 24 24" style="width:16px;height:16px"><path 
 function parseRoute(){
   var m=location.pathname.match(/\/g\/([^\/?#]+)(?:\/([^\/?#]+))?/);
   if(m){
-    var a=decodeURIComponent(m[1]),b=m[2]?decodeURIComponent(m[2]):'';
+    var a=safeDec(m[1]),b=m[2]?safeDec(m[2]):'';
     if(b&&Brands.get(a))return{brand:a,id:b};   // /g/<brand>/<id>
     return{brand:'',id:b||a};                    // /g/<id> (link lama)
   }
   return{brand:'',id:new URLSearchParams(location.search).get('id')||''};
 }
-var ROUTE=parseRoute(),projectId=ROUTE.id,BK='',BR=null,project=null,tabs=[],active=0,current=[],io=null,colCount=0,lbI=0,ssTimer=null;
+var ROUTE=parseRoute(),projectId=ROUTE.id,BK='',BR=null,project=null,tabs=[],active=0,current=[],io=null,colCount=0,lbI=0,ssTimer=null,ssTok=0,tabT=null,renderGen=0;
 
 function toast(m){var t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(function(){t.classList.remove('on')},2000)}
 var ldT0=Date.now(),ldTimer=setInterval(function(){
@@ -255,13 +255,15 @@ function build(g){
     items.push({key:'__root',name:'',id:project.folderId,photos:root});
   }
   tabs=arrangeTabs(items,project.tabConfig);
-  document.title=(project.clientName||'Galeri')+' — '+BR.name;
+  var vName=BR.vendor||BR.name,cn=String(project.clientName||'').trim();
+  document.title=cn?(cn.toLowerCase().indexOf(vName.toLowerCase())>-1?cn:cn+' — '+vName):('Galeri Klien — '+vName);
   $('hName').innerHTML=fancyName(project.clientName);
-  $('hSub').innerHTML=escapeHTML(BR.name)+' · '+escapeHTML(project.eventDate);
+  $('hSub').innerHTML=escapeHTML(BR.name)+(project.eventDate?' · '+escapeHTML(project.eventDate):'');
   if(tabs.length>1)renderTabs();
   $('state').classList.add('hide');$('hdr').classList.remove('hide');$('main').classList.remove('hide');
   setTab(0,true);
-  if(project.showOpeningGallery===true&&project.coverUrl)openCover();
+  var cover=okUrl(project.coverUrl);
+  if(truthy(project.showOpeningGallery)&&cover){project.coverUrl=cover;openCover()}
 }
 
 /* Susun tab sesuai pengaturan dashboard (urutan + aktif/nonaktif).
@@ -295,7 +297,7 @@ function openCover(){
   var c=$('cover');
   c.innerHTML='<div class="frame"><img src="'+escapeHTML(project.coverUrl)+'" alt="">'+
    '<div class="c-tl">'+escapeHTML(BR.name)+'</div>'+
-   '<div class="c-tr">'+escapeHTML(project.eventDate)+'</div>'+
+   (project.eventDate?'<div class="c-tr">'+escapeHTML(project.eventDate)+'</div>':'')+
    '<div class="c-bl">'+fancyName(project.clientName)+'</div>'+
    '<div class="c-br"><button id="enter">BUKA GALERI →</button></div></div>';
   c.classList.remove('hide');document.body.classList.add('lock');
@@ -303,7 +305,8 @@ function openCover(){
     var fr=c.querySelector('.frame'),ci=fr.querySelector('img'),sp=document.createElement('div');sp.className='cld';fr.appendChild(sp);
     ci.style.opacity=0;ci.style.transition='opacity .8s ease';
     function ok(){ci.style.opacity=1;if(sp.parentNode)sp.parentNode.removeChild(sp)}
-    ci.onload=ok;ci.onerror=ok;if(ci.complete&&ci.naturalWidth)ok();
+    function err(){ci.style.display='none';if(sp.parentNode)sp.parentNode.removeChild(sp)}
+    ci.onload=ok;ci.onerror=err;if(ci.complete){if(ci.naturalWidth)ok();else err()}
   })();
   var done=false,ty=0;
   function close(){
@@ -315,8 +318,8 @@ function openCover(){
   function onK(e){if(e.key==='ArrowDown'||e.key==='Enter'||e.key===' ')close()}
   $('enter').addEventListener('click',close);
   window.addEventListener('wheel',onW,{passive:true});window.addEventListener('keydown',onK);
-  c.addEventListener('touchstart',function(e){ty=e.touches[0].clientY},{passive:true});
-  c.addEventListener('touchend',function(e){if(ty-e.changedTouches[0].clientY>40)close()},{passive:true});
+  c.addEventListener('touchstart',function(e){if(e.touches&&e.touches[0])ty=e.touches[0].clientY},{passive:true});
+  c.addEventListener('touchend',function(e){if(e.changedTouches&&e.changedTouches[0]&&ty-e.changedTouches[0].clientY>40)close()},{passive:true});
 }
 
 function setTab(i,first){
@@ -324,11 +327,14 @@ function setTab(i,first){
   Array.prototype.forEach.call($('tabs').children,function(b,k){b.classList.toggle('on',k===i)});
   Array.prototype.forEach.call($('tabMenu').children,function(b,k){var on=k===i;b.classList.toggle('on',on);b.setAttribute('aria-selected',on?'true':'false')});
   $('tabBtnN').textContent=t.name;$('tabBtnC').textContent=t.photos.length;
-  $('dlFolder').href='https://drive.google.com/drive/folders/'+encodeURIComponent(t.id||project.folderId);
+  var fid=t.id||project.folderId;
+  $('dlFolder').classList.toggle('hide',!fid);
+  if(fid)$('dlFolder').href='https://drive.google.com/drive/folders/'+encodeURIComponent(fid);
   var gr=$('grid');
+  clearTimeout(tabT);
   if(first){render();return}
   gr.classList.add('fade');
-  setTimeout(function(){render();window.scrollTo({top:0});gr.classList.remove('fade')},350);
+  tabT=setTimeout(function(){render();window.scrollTo({top:0});gr.classList.remove('fade')},350);
 }
 $('tabs').addEventListener('click',function(e){var b=e.target.closest('button');if(b)setTab(+b.dataset.i)});
 $('tabBtn').addEventListener('click',function(e){e.stopPropagation();menuOpen($('tabMenu').classList.contains('hide'))});
@@ -346,6 +352,7 @@ var prog=(function(){
     $('pgTxt').textContent='Memuat foto '+done+'/'+total;
   }
   return{
+    reset:function(){inflight=0;total=0;done=0;clearTimeout(showT);showT=null;clearTimeout(hideT);hideT=null;document.body.classList.remove('pgon');paint()},
     start:function(){inflight++;total++;clearTimeout(hideT);
       if(!showT&&!document.body.classList.contains('pgon'))showT=setTimeout(function(){showT=null;if(inflight>0)document.body.classList.add('pgon')},350);
       paint()},
@@ -355,14 +362,17 @@ var prog=(function(){
   };
 })();
 function startImg(f){
-  var im=f._im;if(!im||f.classList.contains('ld'))return;
-  f.classList.remove('er');prog.start();
-  im.onload=function(){f.classList.add('ld');prog.done()};
-  im.onerror=function(){f.classList.add('er');prog.done()};
+  var im=f._im;if(!im||f.classList.contains('ld')||f._loading)return;
+  if(!f._src){f.classList.add('er');return}
+  var gen=renderGen;
+  f._loading=true;f.classList.remove('er');prog.start();
+  im.onload=function(){f._loading=false;f.classList.add('ld');if(gen===renderGen)prog.done()};
+  im.onerror=function(){f._loading=false;f.classList.add('er');if(gen===renderGen)prog.done()};
   im.src=f._src+(f._retry?(f._src.indexOf('?')>-1?'&':'?')+'r='+f._retry:'');
 }
 function render(){
   var gr=$('grid');
+  renderGen++;prog.reset();
   if(io)io.disconnect();
   if(!current.length){gr.innerHTML='<div class="msg">Belum ada foto di bagian ini.</div>';return}
   colCount=cols();
@@ -371,10 +381,15 @@ function render(){
   io=new IntersectionObserver(function(es){es.forEach(function(en){if(en.isIntersecting){io.unobserve(en.target);startImg(en.target)}})},{rootMargin:'900px 0px'});
   current.forEach(function(p,i){
     var f=document.createElement('div');f.className='ph';f.dataset.i=i;
-    var im=new Image();im.alt='';im.decoding='async';f._im=im;f._src=p.thumb;
-    var a=document.createElement('a');a.className='dl';a.href=p.downloadUrl;a.target='_blank';a.rel='noopener';a.setAttribute('aria-label','Unduh foto');a.innerHTML=DL;
-    a.addEventListener('click',function(e){e.stopPropagation();if(IS_IOS){e.preventDefault();openDl(p)}});
-    f.appendChild(im);f.appendChild(a);cs[i%colCount].appendChild(f);io.observe(f);
+    var im=new Image();im.alt='';im.decoding='async';f._im=im;f._src=p.thumb||p.full;
+    f.appendChild(im);
+    var dlHref=p.downloadUrl||p.full;
+    if(dlHref){
+      var a=document.createElement('a');a.className='dl';a.href=dlHref;a.target='_blank';a.rel='noopener';a.setAttribute('aria-label','Unduh foto');a.innerHTML=DL;
+      a.addEventListener('click',function(e){e.stopPropagation();if(IS_IOS){e.preventDefault();openDl(p)}});
+      f.appendChild(a);
+    }
+    cs[i%colCount].appendChild(f);io.observe(f);
   });
 }
 $('grid').addEventListener('click',function(e){var f=e.target.closest('.ph');if(!f)return;if(f.classList.contains('er')){f._retry=(f._retry||0)+1;startImg(f);return}openLb(+f.dataset.i)});
@@ -383,14 +398,21 @@ var rz;window.addEventListener('resize',function(){clearTimeout(rz);rz=setTimeou
 /* lightbox */
 function showLb(){
   var p=current[lbI];if(!p)return;
-  var im=$('lbImg'),lb=$('lb');lb.classList.add('busy');im.style.opacity=0;
-  im.onload=function(){im.style.opacity=1;lb.classList.remove('busy')};im.onerror=function(){lb.classList.remove('busy')};resetZoom();
-  im.src=p.full;$('lbName').textContent=p.name||'';$('lbD').href=p.downloadUrl;
-  if(im.complete){im.style.opacity=1;lb.classList.remove('busy')}
+  var im=$('lbImg'),lb=$('lb'),triedThumb=false;lb.classList.add('busy');im.style.opacity=0;
+  im.onload=function(){im.style.opacity=1;lb.classList.remove('busy')};
+  im.onerror=function(){
+    if(!triedThumb&&p.thumb&&p.thumb!==p.full){triedThumb=true;im.src=p.thumb;return}
+    lb.classList.remove('busy');toast('Foto gagal dimuat');
+  };
+  resetZoom();
+  im.src=p.full||p.thumb||'';$('lbName').textContent=p.name||'';
+  var dlHref=p.downloadUrl||p.full||'';
+  $('lbD').classList.toggle('hide',!dlHref);if(dlHref)$('lbD').href=dlHref;
+  if(im.complete&&im.naturalWidth>0){im.style.opacity=1;lb.classList.remove('busy')}
 }
 function openLb(i){lbI=i;showLb();$('lb').classList.add('on');document.body.classList.add('lock')}
 function closeLb(){$('lb').classList.remove('on');document.body.classList.remove('lock')}
-function stepLb(d){lbI=(lbI+d+current.length)%current.length;showLb()}
+function stepLb(d){if(current.length<2)return;lbI=(lbI+d+current.length)%current.length;showLb()}
 $('lbX').onclick=closeLb;$('lbP').onclick=function(){stepLb(-1)};$('lbN').onclick=function(){stepLb(1)};
 /* zoom & gestures */
 var Z={s:1,x:0,y:0},LB=$('lbImg'),G={d0:0,s0:1,x0:0,y0:0,mx:0,my:0,sx:0,sy:0,moved:false,lastTap:0},drag=null;
@@ -449,14 +471,21 @@ window.addEventListener('mousemove',function(e){if(drag){Z.x=e.clientX-drag.x;Z.
 window.addEventListener('mouseup',function(){drag=null});
 
 /* slideshow */
-function stopSs(){clearInterval(ssTimer);$('ss').classList.remove('on');document.body.classList.remove('lock')}
+function stopSs(){clearInterval(ssTimer);ssTimer=null;ssTok++;$('ss').classList.remove('on');document.body.classList.remove('lock')}
 function startSs(){
   if(!current.length){toast('Tidak ada foto untuk diputar');return}
+  clearInterval(ssTimer);ssTimer=null;var tok=++ssTok;
   var i=0,top=0,imgs=[$('ssA'),$('ssB')];
   imgs.forEach(function(m){m.classList.remove('on')});
-  function next(){var m=imgs[top];m.src=current[i].full;m.classList.add('on');imgs[1-top].classList.remove('on');top=1-top;i=(i+1)%current.length}
+  function next(){
+    var m=imgs[top],other=imgs[1-top],src=current[i].full||current[i].thumb;
+    top=1-top;i=(i+1)%current.length;
+    function reveal(){if(tok!==ssTok)return;m.classList.add('on');other.classList.remove('on')}
+    m.onload=reveal;m.onerror=reveal;m.src=src;
+    if(m.complete&&m.naturalWidth>0)reveal();
+  }
   next();$('ss').classList.add('on');document.body.classList.add('lock');
-  ssTimer=setInterval(next,3500);
+  if(current.length>1)ssTimer=setInterval(next,3500);
 }
 $('ss').onclick=stopSs;$('play').onclick=startSs;
 $('dlFolder').addEventListener('click',function(){toast('Membuka Google Drive · unduh semua berbentuk ZIP')});
