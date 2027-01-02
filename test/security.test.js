@@ -21,6 +21,7 @@ const { default: booking } = await import('../api/booking.js');
 const { default: auth } = await import('../api/auth.js');
 const { default: admin } = await import('../api/admin.js');
 const { default: pub } = await import('../api/public.js');
+const { default: galeriOg } = await import('../api/galeri-og.js');
 const { sign } = await import('../lib/session.js');
 const call = async (h, req) => { const res = mockRes(); await h(req, res); return res; };
 const future = (d) => new Date(Date.now() + d * 864e5 + 7 * 3600e3).toISOString().slice(0, 10);
@@ -28,14 +29,21 @@ const future = (d) => new Date(Date.now() + d * 864e5 + 7 * 3600e3).toISOString(
 /* ======================= Routing & header (vercel.json) ======================= */
 const vj = JSON.parse(read('vercel.json'));
 
-test('vercel.json: semua tujuan rewrite adalah file yang ada di public/', () => {
-  for (const r of vj.rewrites) assert.ok(fs.existsSync(path.join(root, 'public', r.destination)), `tidak ada: ${r.destination}`);
+test('vercel.json: semua tujuan rewrite adalah file yang ada di public/ atau api/', () => {
+  for (const r of vj.rewrites) {
+    const clean = r.destination.split('?')[0];
+    if (clean.startsWith('/api/')) {
+      assert.ok(fs.existsSync(path.join(root, clean.slice(1) + '.js')), `tidak ada fungsi API: ${clean}`);
+    } else {
+      assert.ok(fs.existsSync(path.join(root, 'public', clean)), `tidak ada: ${r.destination}`);
+    }
+  }
   assert.equal(vj.outputDirectory, 'public');
 });
 
-test('vercel.json: /booking, /galeri, dan /galeri/g/* dirutekan benar', () => {
+test('vercel.json: /booking, /galeri, /galeri/g/*, dan /galeri/og/* dirutekan benar', () => {
   const src = vj.rewrites.map((r) => r.source);
-  for (const s of ['/booking', '/galeri', '/galeri/admin', '/galeri/g/:brand/:id', '/galeri/g/:id']) assert.ok(src.includes(s), s);
+  for (const s of ['/booking', '/galeri', '/galeri/admin', '/galeri/g/:brand/:id', '/galeri/g/:id', '/galeri/og/i/:fid/cover.jpg', '/galeri/og/:brand/:id/cover.jpg']) assert.ok(src.includes(s), s);
 });
 
 test('vercel.json: CSP ketat di semua bagian situs (frame-ancestors, object-src, base-uri, connect-src terbatas)', () => {
@@ -238,4 +246,109 @@ test('public: tidak membocorkan secret/kunci server', async () => {
   const res = await call(pub, { method: 'GET', headers: {}, query: {} });
   const s = JSON.stringify(res.body);
   for (const bad of ['test-secret', 'pw-admin-123', 'a-long-random-session-secret-xyz', 'SESSION_SECRET', 'GSHEET', 'script.test']) assert.ok(!s.includes(bad), bad);
+});
+
+test('galeri-og: menyuntikkan judul proyek + vendor, escape XSS, dan lindungi proxy gambar dari SSRF', async () => {
+  const prevFetch = globalThis.fetch;
+  try {
+    globalThis.fetch = async (url) => {
+      const u = String(url);
+      if (u.includes('action=getProject')) {
+        if (u.includes('id=proj-xss')) {
+          return {
+            ok: true,
+            json: async () => ({
+              success: true,
+              project: {
+                clientName: 'Keluarga <Aruna> & "Budi"',
+                eventDate: '2026-05-12T00:00:00.000Z',
+                coverUrl: 'https://lh3.googleusercontent.com/d/FILEID1234567890=w2000#fp=50,25,40,50',
+              },
+              gallery: { rootPhotos: [], subfolders: [] },
+            }),
+          };
+        }
+        if (u.includes('id=proj-wisuda')) {
+          return {
+            ok: true,
+            json: async () => ({
+              success: true,
+              project: {
+                clientName: 'Wisuda Alya',
+                eventDate: '2026-12-30T17:00:00.000Z',
+                brand: 'bersamadinakara',
+                coverUrl: 'https://lh3.googleusercontent.com/d/FILEID1234567890=w2000#fp=50,20,50,50',
+              },
+              gallery: { rootPhotos: [], subfolders: [] },
+            }),
+          };
+        }
+        if (u.includes('id=proj-ssrf')) {
+          return {
+            ok: true,
+            json: async () => ({
+              success: true,
+              project: {
+                clientName: 'Test SSRF',
+                eventDate: '',
+                coverUrl: 'http://169.254.169.254/latest/meta-data/',
+              },
+              gallery: { rootPhotos: [], subfolders: [] },
+            }),
+          };
+        }
+      }
+      if (u.includes('lh3.googleusercontent.com/d/FILEID1234567890')) {
+        return {
+          ok: true,
+          headers: { get: (k) => (k.toLowerCase() === 'content-type' ? 'image/jpeg' : null) },
+          arrayBuffer: async () => Uint8Array.from([0xff, 0xd8, 0xff, 0xd9]).buffer,
+        };
+      }
+      return { ok: false, json: async () => ({ success: false }) };
+    };
+
+    const htmlRes = await call(galeriOg, {
+      method: 'GET',
+      headers: { host: 'rumah.bydinakara.com' },
+      query: { id: 'proj-xss' },
+    });
+    assert.equal(htmlRes.code, 200);
+    assert.match(htmlRes.headers['Content-Type'], /text\/html/);
+    assert.match(htmlRes.headers['X-Robots-Tag'], /noindex/);
+    assert.match(htmlRes.body, /<meta property="og:title" content="Keluarga &lt;Aruna&gt; &amp; &quot;Budi&quot; — Berkunjung ke Rumah">/);
+    assert.match(htmlRes.body, /<meta property="og:description" content="Galeri Foto · 12 Mei 2026">/);
+    assert.match(htmlRes.body, /<meta property="og:image" content="https:\/\/rumah\.bydinakara\.com\/galeri\/og\/i\/FILEID1234567890\/cover\.jpg">/);
+    assert.ok(!htmlRes.body.includes('<Aruna>'), 'tag HTML mentah tidak boleh lolos');
+
+    const wisudaRes = await call(galeriOg, {
+      method: 'GET',
+      headers: { host: 'rumah.bydinakara.com' },
+      query: { id: 'proj-wisuda' },
+    });
+    assert.equal(wisudaRes.code, 200);
+    assert.match(wisudaRes.body, /<meta property="og:title" content="Wisuda Alya — Bersama Dinakara">/);
+    assert.match(wisudaRes.body, /<meta property="og:image" content="https:\/\/rumah\.bydinakara\.com\/galeri\/og\/i\/FILEID1234567890\/cover\.jpg">/);
+
+    const imgRes = await call(galeriOg, {
+      method: 'GET',
+      headers: { host: 'rumah.bydinakara.com' },
+      query: { fid: 'FILEID1234567890', img: '1' },
+    });
+    assert.equal(imgRes.code, 200);
+    assert.equal(imgRes.headers['Content-Type'], 'image/jpeg');
+    assert.ok(Buffer.isBuffer(imgRes.body) && imgRes.body.length === 4);
+
+    const ssrfRes = await call(galeriOg, {
+      method: 'GET',
+      headers: { host: 'rumah.bydinakara.com' },
+      query: { id: 'proj-ssrf', brand: 'berkunjungkerumah', img: '1' },
+    });
+    assert.equal(ssrfRes.code, 404);
+
+    const postRes = await call(galeriOg, { method: 'POST', headers: {}, query: {} });
+    assert.equal(postRes.code, 405);
+  } finally {
+    globalThis.fetch = prevFetch;
+  }
 });
