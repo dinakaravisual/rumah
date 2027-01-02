@@ -20,7 +20,7 @@ button:focus-visible,a:focus-visible{outline:2px solid #111;outline-offset:3px}
 #cover{position:fixed;inset:0;z-index:100;background:#F8F7F4;padding:24px;transition:transform 1s cubic-bezier(.77,0,.18,1),opacity 1s ease}
 #cover.out{transform:translateY(-100%);opacity:0}
 .frame{position:relative;width:100%;height:100%;overflow:hidden;background:#222;color:#fff}
-.frame img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;animation:zoom 6s cubic-bezier(.16,1,.3,1) forwards}
+.frame img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:var(--fp-dx,50%) var(--fp-dy,50%);animation:zoom 6s cubic-bezier(.16,1,.3,1) forwards}
 @keyframes zoom{from{transform:scale(1.06)}to{transform:scale(1)}}
 .frame:before,.frame:after{content:"";position:absolute;left:0;right:0;height:38%;z-index:1;pointer-events:none}
 .frame:before{top:0;background:linear-gradient(rgba(0,0,0,.4),transparent)}
@@ -33,7 +33,7 @@ button:focus-visible,a:focus-visible{outline:2px solid #111;outline-offset:3px}
 .c-br{bottom:32px;right:32px}
 .c-br button{border:1px solid rgba(255,255,255,.6);padding:12px 22px;font-size:11px;letter-spacing:2px;color:#fff;transition:.3s}
 .c-br button:hover{background:#fff;color:#000}
-@media(max-width:700px){#cover{padding:12px}.c-tl{top:20px;left:18px;right:18px;letter-spacing:2.5px;line-height:1.5}.c-tr{top:auto;left:18px;right:auto;top:calc(20px + 3em);font-size:10px;letter-spacing:2px;gap:10px}.c-tr:before{width:20px}.c-bl{left:18px;bottom:76px;font-size:32px;max-width:85%}.c-br{right:18px;bottom:20px}}
+@media(max-width:700px){#cover{padding:12px}.frame img{object-position:var(--fp-mx,50%) var(--fp-my,50%)}.c-tl{top:20px;left:18px;right:18px;letter-spacing:2.5px;line-height:1.5}.c-tr{top:auto;left:18px;right:auto;top:calc(20px + 3em);font-size:10px;letter-spacing:2px;gap:10px}.c-tr:before{width:20px}.c-bl{left:18px;bottom:76px;font-size:32px;max-width:85%}.c-br{right:18px;bottom:20px}}
 /* header */
 header{position:sticky;top:0;z-index:20;height:68px;background:#fff;border-bottom:1px solid #EFEFEF;display:flex;align-items:center;justify-content:space-between;padding:0 24px;gap:16px}
 .hl{display:flex;align-items:center;gap:28px;min-width:0;flex:1 1 auto}
@@ -224,7 +224,7 @@ function fail(m){$('state').textContent=m;$('state').classList.remove('hide')}
 async function init(){
   if(!projectId){fail('Kode galeri tidak ditemukan.');return}
   try{
-    var d=null,lastErr='',order=ROUTE.brand?[ROUTE.brand]:Brands.order();
+    var d=null,lastErr='',order=ROUTE.brand?[Brands.backendOf(ROUTE.brand)]:Brands.order();
     for(var i=0;i<order.length&&!(d&&d.success);i++){
       try{
         var r=await fetch(Brands.get(order[i]).api+'?action=getProject&id='+encodeURIComponent(projectId),{redirect:'follow'});
@@ -233,7 +233,8 @@ async function init(){
       }catch(e){lastErr=lastErr||'Gagal terhubung ke server.'}
     }
     if(!d||!d.success)throw new Error(lastErr||'Galeri tidak ditemukan.');
-    BR=Brands.get(BK);
+    var effBrand=Brands.resolveBrand(d.project,ROUTE.brand||BK);
+    BR=Brands.get(effBrand)||Brands.get(BK);
     project=d.project;project.eventDate=fmtEvent(project.eventDate);build(d.gallery||{});
   }catch(e){fail(e.message||'Gagal memuat galeri.')}
 }
@@ -262,8 +263,8 @@ function build(g){
   if(tabs.length>1)renderTabs();
   $('state').classList.add('hide');$('hdr').classList.remove('hide');$('main').classList.remove('hide');
   setTab(0,true);
-  var cover=okUrl(project.coverUrl);
-  if(truthy(project.showOpeningGallery)&&cover){project.coverUrl=cover;openCover()}
+  var fp=CoverFocus.parse(project.coverUrl),cover=okUrl(fp.base);
+  if(truthy(project.showOpeningGallery)&&cover){project.coverUrl=cover;project._fp=fp;openCover()}
 }
 
 /* Susun tab sesuai pengaturan dashboard (urutan + aktif/nonaktif).
@@ -294,8 +295,9 @@ function menuOpen(o){
 }
 
 function openCover(){
-  var c=$('cover');
-  c.innerHTML='<div class="frame"><img src="'+escapeHTML(project.coverUrl)+'" alt="">'+
+  var c=$('cover'),fp=project._fp||{dx:50,dy:50,mx:50,my:50};
+  var st='--fp-dx:'+fp.dx+'%;--fp-dy:'+fp.dy+'%;--fp-mx:'+fp.mx+'%;--fp-my:'+fp.my+'%';
+  c.innerHTML='<div class="frame"><img src="'+escapeHTML(project.coverUrl)+'" style="'+st+'" alt="">'+
    '<div class="c-tl">'+escapeHTML(BR.name)+'</div>'+
    (project.eventDate?'<div class="c-tr">'+escapeHTML(project.eventDate)+'</div>':'')+
    '<div class="c-bl">'+fancyName(project.clientName)+'</div>'+
@@ -490,7 +492,7 @@ function startSs(){
 $('ss').onclick=stopSs;$('play').onclick=startSs;
 $('dlFolder').addEventListener('click',function(){toast('Membuka Google Drive · unduh semua berbentuk ZIP')});
 $('share').onclick=function(){
-  var u=Brands.link(BK,projectId);
+  var u=Brands.linkForBackend(BK,projectId);
   if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(u).then(function(){toast('Link disalin')},function(){toast('Gagal menyalin')})}
   else{var t=document.createElement('textarea');t.value=u;document.body.appendChild(t);t.select();try{document.execCommand('copy');toast('Link disalin')}catch(e){toast('Gagal menyalin')}t.remove()}
 };
