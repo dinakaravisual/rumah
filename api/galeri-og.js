@@ -1,5 +1,3 @@
-import fs from 'fs';
-import path from 'path';
 import crypto from 'crypto';
 
 const BRANDS = {
@@ -23,20 +21,13 @@ const BRANDS = {
 const BRAND_KEYS = Object.keys(BRANDS);
 const DEFAULT_BRAND = 'berkunjungkerumah';
 const DEFAULT_ORIGIN = 'https://rumah.bydinakara.com';
+const OG_IMAGE_PREFIX = '/galeri/og';
+const GAS_TIMEOUT_MS = 8500;
+const IMG_TIMEOUT_MS = 5000;
 const MAX_WA_IMAGE_BYTES = 320 * 1024;
 const MAX_IMAGE_CAP = 2 * 1024 * 1024;
-const OG_IMAGE_PREFIX = '/galeri/og';
-
-let cachedTemplate = null;
-function loadTemplate() {
-  if (cachedTemplate !== null) return cachedTemplate;
-  try {
-    cachedTemplate = fs.readFileSync(path.join(process.cwd(), 'public', 'galeri', 'gallery.html'), 'utf8');
-  } catch {
-    cachedTemplate = '';
-  }
-  return cachedTemplate;
-}
+const META_CACHE_TTL_MS = 15 * 60 * 1000;
+const metaCache = new Map();
 
 function escapeHTML(s) {
   return String(s == null ? '' : s)
@@ -51,6 +42,11 @@ function cleanParam(v, maxLen) {
   const s = String(Array.isArray(v) ? v[0] : v == null ? '' : v).trim();
   if (!s || s.length > maxLen || /[\r\n\0]/.test(s)) return '';
   return s;
+}
+
+function cleanFileId(v) {
+  const s = cleanParam(v, 100);
+  return /^[A-Za-z0-9_-]{10,100}$/.test(s) ? s : '';
 }
 
 function getRequestHost(req) {
@@ -80,7 +76,7 @@ function canonicalLink(brandKey, projectId) {
   const enc = encodeURIComponent(projectId);
   if (b && b.linkBase) return String(b.linkBase).replace(/\/+$/, '') + '/' + enc;
   if (b && b.domain) return 'https://' + b.domain + '/g/' + enc;
-  return 'https://rumah.bydinakara.com/galeri/g/' + enc;
+  return DEFAULT_ORIGIN + '/galeri/g/' + enc;
 }
 
 function isAllowedHost(host) {
@@ -165,18 +161,23 @@ function extractDriveFileId(rawUrl) {
   return '';
 }
 
+function candidatesForFileId(fileId) {
+  return [
+    'https://lh3.googleusercontent.com/d/' + fileId + '=w1000-h524-p-rj',
+    'https://lh3.googleusercontent.com/d/' + fileId + '=w720-h378-p-rj',
+    'https://lh3.googleusercontent.com/d/' + fileId + '=w800-rj',
+    'https://drive.google.com/thumbnail?id=' + fileId + '&sz=w800',
+  ];
+}
+
 function buildImageCandidates(rawUrl) {
+  const fileId = extractDriveFileId(rawUrl);
+  if (fileId) return candidatesForFileId(fileId);
   const out = [];
   const push = (u) => {
     if (u && !out.includes(u)) out.push(u);
   };
-  const fileId = extractDriveFileId(rawUrl);
-  if (fileId) {
-    push('https://lh3.googleusercontent.com/d/' + fileId + '=w1000-h524-p-rj');
-    push('https://lh3.googleusercontent.com/d/' + fileId + '=w720-h378-p-rj');
-    push('https://lh3.googleusercontent.com/d/' + fileId + '=w800-rj');
-    push('https://drive.google.com/thumbnail?id=' + fileId + '&sz=w800');
-  } else if (/googleusercontent\.com/i.test(rawUrl)) {
+  if (/googleusercontent\.com/i.test(rawUrl)) {
     const base = rawUrl.replace(/=[sw]\d+(?:-[a-z0-9-]+)*$/i, '');
     push(base + '=w1000-h524-p-rj');
     push(base + '=w720-h378-p-rj');
@@ -205,36 +206,56 @@ async function fetchWithTimeout(url, timeoutMs, headers) {
 
 async function fetchBrandProject(brandKey, projectId) {
   const b = BRANDS[brandKey];
-  if (!b) return null;
+  if (!b) return { found: false, timeout: false };
   try {
-    const url = b.api + '?action=getProject&id=' + encodeURIComponent(projectId);
-    const r = await fetchWithTimeout(url, 4500, { Accept: 'application/json' });
-    if (!r.ok) return null;
+    const url = b.api + '?action=getProject&meta=1&id=' + encodeURIComponent(projectId);
+    const r = await fetchWithTimeout(url, GAS_TIMEOUT_MS, { Accept: 'application/json' });
+    if (!r.ok) return { found: false, timeout: false };
     const j = await r.json();
-    if (j && j.success && j.project) return j;
-  } catch {}
-  return null;
+    if (j && j.success && j.project) return { found: true, data: j };
+    return { found: false, timeout: false };
+  } catch (e) {
+    return { found: false, timeout: Boolean(e && e.name === 'AbortError') };
+  }
+}
+
+function getCached(cacheKey) {
+  const entry = metaCache.get(cacheKey);
+  if (!entry) return null;
+  if (Date.now() > entry.exp) {
+    metaCache.delete(cacheKey);
+    return null;
+  }
+  return entry.val;
+}
+
+function setCached(cacheKey, val) {
+  if (metaCache.size >= 200) metaCache.clear();
+  metaCache.set(cacheKey, { val, exp: Date.now() + META_CACHE_TTL_MS });
 }
 
 async function lookupProject(projectId, order) {
-  const reqs = order.map((key) =>
-    fetchBrandProject(key, projectId).then((data) => (data ? { key, data } : null))
-  );
-  const first = await reqs[0];
-  if (first) return first;
-  for (let i = 1; i < reqs.length; i++) {
-    const res = await reqs[i];
-    if (res) return res;
+  const cacheKey = order[0] + ':' + projectId;
+  const cached = getCached(cacheKey);
+  if (cached) return cached;
+
+  for (const key of order) {
+    const res = await fetchBrandProject(key, projectId);
+    if (res.found) {
+      const found = { key, data: res.data };
+      setCached(cacheKey, found);
+      return found;
+    }
+    if (res.timeout) return null;
   }
   return null;
 }
 
-async function fetchOptimizedCover(rawUrl) {
-  const candidates = buildImageCandidates(rawUrl);
+async function fetchOptimizedFromCandidates(candidates) {
   let best = null;
   for (const url of candidates) {
     try {
-      const r = await fetchWithTimeout(url, 4000, {
+      const r = await fetchWithTimeout(url, IMG_TIMEOUT_MS, {
         Accept: 'image/jpeg,image/webp,image/*;q=0.8',
       });
       if (!r.ok) continue;
@@ -251,7 +272,7 @@ async function fetchOptimizedCover(rawUrl) {
   return best;
 }
 
-function buildMetaTags({ title, desc, url, siteName, imageUrl }) {
+function buildMetaTags({ title, desc, url, siteName, imageUrl, isCropped }) {
   const lines = [
     '<title>' + escapeHTML(title) + '</title>',
     '<meta name="robots" content="noindex,nofollow">',
@@ -269,22 +290,23 @@ function buildMetaTags({ title, desc, url, siteName, imageUrl }) {
     lines.push(
       '<meta property="og:image" content="' + escapeHTML(imageUrl) + '">',
       '<meta property="og:image:secure_url" content="' + escapeHTML(imageUrl) + '">',
-      '<meta property="og:image:type" content="image/jpeg">',
-      '<meta name="twitter:image" content="' + escapeHTML(imageUrl) + '">'
+      '<meta property="og:image:type" content="image/jpeg">'
     );
+    if (isCropped) {
+      lines.push(
+        '<meta property="og:image:width" content="1000">',
+        '<meta property="og:image:height" content="524">'
+      );
+    }
+    lines.push('<meta name="twitter:image" content="' + escapeHTML(imageUrl) + '">');
   }
   return lines.join('\n');
 }
 
 function renderHtml(meta) {
-  const tags = buildMetaTags(meta);
-  const tpl = loadTemplate();
-  if (tpl && tpl.includes('<title>Galeri</title>')) {
-    return tpl.replace('<title>Galeri</title>', tags);
-  }
   return (
     '<!DOCTYPE html>\n<html lang="id">\n<head>\n<meta charset="UTF-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n' +
-    tags +
+    buildMetaTags(meta) +
     '\n</head>\n<body><p>' +
     escapeHTML(meta.title) +
     '</p></body>\n</html>'
@@ -302,6 +324,7 @@ export default async function handler(req, res) {
   const rawBrand = cleanParam(req.query?.brand, 40);
   const explicitBrand = rawBrand && BRANDS[rawBrand] ? rawBrand : '';
   const isImage = cleanParam(req.query?.img, 4) === '1';
+  const fileIdParam = cleanFileId(req.query?.fid);
 
   res.setHeader('X-Robots-Tag', 'noindex, nofollow');
   res.setHeader('X-Content-Type-Options', 'nosniff');
@@ -309,21 +332,26 @@ export default async function handler(req, res) {
   const order = brandOrder(explicitBrand, host);
 
   if (isImage) {
-    if (!projectId) return res.status(404).end();
-    const found = await lookupProject(projectId, order);
-    const coverUrl = found ? pickCoverUrl(found.data) : '';
-    if (!coverUrl) {
-      res.setHeader('Cache-Control', 'public, max-age=60');
+    let candidates = null;
+    if (fileIdParam) {
+      candidates = candidatesForFileId(fileIdParam);
+    } else if (projectId) {
+      const found = await lookupProject(projectId, order);
+      const coverUrl = found ? pickCoverUrl(found.data) : '';
+      if (coverUrl) candidates = buildImageCandidates(coverUrl);
+    }
+    if (!candidates) {
+      res.setHeader('Cache-Control', 'no-store');
       return res.status(404).end();
     }
-    const img = await fetchOptimizedCover(coverUrl);
+    const img = await fetchOptimizedFromCandidates(candidates);
     if (!img) {
-      res.setHeader('Cache-Control', 'public, max-age=60');
+      res.setHeader('Cache-Control', 'no-store');
       return res.status(404).end();
     }
     res.setHeader('Content-Type', img.contentType);
     res.setHeader('Content-Length', String(img.buf.length));
-    res.setHeader('Cache-Control', 'public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800');
+    res.setHeader('Cache-Control', 'public, max-age=86400, s-maxage=604800, stale-while-revalidate=2592000');
     return req.method === 'HEAD' ? res.status(200).end() : res.status(200).end(img.buf);
   }
 
@@ -333,12 +361,13 @@ export default async function handler(req, res) {
   let meta = {
     title: 'Galeri Klien — ' + fallbackBrand.vendor,
     desc: 'Galeri Foto · ' + fallbackBrand.vendor,
-    url: projectId ? canonicalLink(fallbackKey, projectId) : 'https://rumah.bydinakara.com/galeri',
+    url: projectId ? canonicalLink(fallbackKey, projectId) : DEFAULT_ORIGIN + '/galeri',
     siteName: fallbackBrand.vendor,
     imageUrl: '',
+    isCropped: false,
   };
 
-  let cacheHeader = 'public, max-age=30, s-maxage=60';
+  let cacheHeader = 'no-store';
 
   if (projectId) {
     const found = await lookupProject(projectId, order);
@@ -346,17 +375,24 @@ export default async function handler(req, res) {
       const b = BRANDS[found.key];
       const coverUrl = pickCoverUrl(found.data);
       let imageUrl = '';
+      let isCropped = false;
       if (coverUrl) {
-        const ver = crypto.createHash('sha1').update(coverUrl).digest('hex').slice(0, 8);
-        imageUrl =
-          imageOrigin(host) +
-          OG_IMAGE_PREFIX +
-          '/' +
-          encodeURIComponent(found.key) +
-          '/' +
-          encodeURIComponent(projectId) +
-          '/cover.jpg?v=' +
-          ver;
+        const fid = extractDriveFileId(coverUrl);
+        if (fid) {
+          imageUrl = imageOrigin(host) + OG_IMAGE_PREFIX + '/i/' + encodeURIComponent(fid) + '/cover.jpg';
+          isCropped = true;
+        } else {
+          const ver = crypto.createHash('sha1').update(coverUrl).digest('hex').slice(0, 8);
+          imageUrl =
+            imageOrigin(host) +
+            OG_IMAGE_PREFIX +
+            '/' +
+            encodeURIComponent(found.key) +
+            '/' +
+            encodeURIComponent(projectId) +
+            '/cover.jpg?v=' +
+            ver;
+        }
       }
       meta = {
         title: buildTitle(found.data.project.clientName, b),
@@ -364,8 +400,9 @@ export default async function handler(req, res) {
         url: canonicalLink(found.key, projectId),
         siteName: b.vendor,
         imageUrl,
+        isCropped,
       };
-      cacheHeader = 'public, max-age=60, s-maxage=300, stale-while-revalidate=3600';
+      cacheHeader = 'public, max-age=300, s-maxage=3600, stale-while-revalidate=86400';
     }
   }
 
