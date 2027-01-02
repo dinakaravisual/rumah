@@ -4,11 +4,6 @@
   "buildCommand": null,
   "installCommand": null,
   "outputDirectory": "public",
-  "functions": {
-    "api/galeri-og.js": {
-      "includeFiles": "public/galeri/gallery.html"
-    }
-  },
   "rewrites": [
     {
       "source": "/booking",
@@ -21,6 +16,10 @@
     {
       "source": "/galeri/admin",
       "destination": "/galeri/admin.html"
+    },
+    {
+      "source": "/galeri/og/i/:fid/cover.jpg",
+      "destination": "/api/galeri-og?img=1&fid=:fid"
     },
     {
       "source": "/galeri/og/:brand/:id/cover.jpg",
